@@ -1,0 +1,288 @@
+<!-- src/app/features/auth/components/company-form/company-form.component.html -->
+<div class="bg-gray-900 rounded-2xl shadow-2xl border border-gray-700 backdrop-blur-sm">
+  <!-- Header -->
+  <div class="bg-gradient-to-r from-purple-600 to-blue-600 rounded-t-2xl p-6">
+    <h2 class="text-2xl font-bold text-white flex items-center gap-3">
+      <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+              d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+      </svg>
+      {{ isEdit ? 'Edit Company' : 'Create New Company' }}
+    </h2>
+    <p class="text-purple-100 mt-2">
+      {{ isEdit ? 'Update company information and credentials' : 'Add a new company with login credentials' }}
+    </p>
+  </div>
+
+  <!-- Form -->
+  <form [formGroup]="companyForm" (ngSubmit)="onSubmit()" class="p-8 space-y-6">
+    
+    <!-- Company Information Section -->
+    <div class="space-y-6">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-1 h-6 bg-gradient-to-b from-purple-500 to-blue-500 rounded-full"></div>
+        <h3 class="text-lg font-semibold text-gray-200">Company Information</h3>
+      </div>
+
+      <!-- Row 1: Name and Email -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-gray-300">
+            Company Name <span class="text-red-400">*</span>
+          </label>
+          <div class="relative">
+            <input
+              type="text"
+              formControlName="name"
+              class="w-full px-4 py-3 bg-gray-800 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200 hover:border-gray-500"
+              placeholder="Enter company name"
+            />
+            <div class="absolute inset-y-0 right-0 flex items-center pr-3">
+              <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+              </svg>
+            </div>
+          </div>
+          <p class="text-red-400 text-sm" *ngIf="getFieldError('name')">{{ getFieldError('name') }}</p>
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-gray-300">
+            Contact Email <span class="text-red-400">*</span>
+          </label>
+          <div class="relative">
+            <input
+              type="email"
+              formControlName="email"
+              class="w-full px-4 py-3 bg-gray-800 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200 hover:border-gray-500"
+              placeholder="company@example.com"
+            />
+            <div class="absolute inset-y-0 right-0 flex items-center pr-3">
+              <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207"></path>
+              </svg>
+            </div>
+          </div>
+          <p class="text-red-400 text-sm" *ngIf="getFieldError('email')">{{ getFieldError('email') }}</p>
+        </div>
+      </div>
+
+      <!-- Row 2: Phone and Website -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-gray-300">Phone Number</label>
+          <div class="relative">
+            <input
+              type="tel"
+              formControlName="phone"
+              class="w-full px-4 py-3 bg-gray-800 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200 hover:border-gray-500"
+              placeholder="+1 (555) 123-4567"
+            />
+            <div class="absolute inset-y-0 right-0 flex items-center pr-3">
+              <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-gray-300">Website</label>
+          <div class="relative">
+            <input
+              type="url"
+              formControlName="website"
+              class="w-full px-4 py-3 bg-gray-800 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200 hover:border-gray-500"
+              placeholder="https://example.com"
+            />
+            <div class="absolute inset-y-0 right-0 flex items-center pr-3">
+              <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9v-9m0-9v9"></path>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Address -->
+      <div class="space-y-2">
+        <label class="block text-sm font-medium text-gray-300">Address</label>
+        <div class="relative">
+          <input
+            type="text"
+            formControlName="address"
+            class="w-full px-4 py-3 bg-gray-800 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200 hover:border-gray-500"
+            placeholder="123 Business St, City, State 12345"
+          />
+          <div class="absolute inset-y-0 right-0 flex items-center pr-3">
+            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Description -->
+      <div class="space-y-2">
+        <label class="block text-sm font-medium text-gray-300">Description</label>
+        <textarea
+          formControlName="description"
+          rows="3"
+          class="w-full px-4 py-3 bg-gray-800 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200 hover:border-gray-500 resize-none"
+          placeholder="Brief description of the company..."
+        ></textarea>
+      </div>
+
+      <!-- Status -->
+      <div class="space-y-2">
+        <label class="block text-sm font-medium text-gray-300">Status</label>
+        <select
+          formControlName="status"
+          class="w-full px-4 py-3 bg-gray-800 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200 hover:border-gray-500"
+        >
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- First Company Administrator (individual account; create mode only) -->
+    <div class="border-t border-gray-700 pt-6 space-y-6" *ngIf="!isEdit">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-1 h-6 bg-gradient-to-b from-blue-500 to-green-500 rounded-full"></div>
+        <h3 class="text-lg font-semibold text-gray-200">Company Administrator Account</h3>
+      </div>
+      <p class="text-sm text-gray-400 -mt-2">
+        Creates the first individual administrator account for this company. They sign in with their own email and password.
+      </p>
+
+      <!-- Administrator name -->
+      <div class="space-y-2">
+        <label for="adminFullName" class="block text-sm font-medium text-gray-300">
+          Administrator Name <span class="text-red-400">*</span>
+        </label>
+        <input
+          id="adminFullName"
+          type="text"
+          formControlName="adminFullName"
+          autocomplete="name"
+          class="w-full px-4 py-3 bg-gray-800 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 hover:border-gray-500"
+          placeholder="Jane Doe"
+        />
+        <p class="text-red-400 text-sm" *ngIf="getFieldError('adminFullName')">{{ getFieldError('adminFullName') }}</p>
+      </div>
+
+      <!-- Login Email -->
+      <div class="space-y-2">
+        <label class="block text-sm font-medium text-gray-300">
+          Administrator Email <span class="text-red-400">*</span>
+        </label>
+        <div class="relative">
+          <input
+            type="email"
+            formControlName="adminEmail"
+            autocomplete="off"
+            class="w-full px-4 py-3 bg-gray-800 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 hover:border-gray-500"
+            placeholder="admin@company.com"
+          />
+          <div class="absolute inset-y-0 right-0 flex items-center pr-3">
+            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
+            </svg>
+          </div>
+        </div>
+        <p class="text-red-400 text-sm" *ngIf="getFieldError('adminEmail')">{{ getFieldError('adminEmail') }}</p>
+      </div>
+
+      <!-- Password Fields -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-gray-300">
+            Password <span class="text-red-400">*</span>
+          </label>
+          <div class="relative">
+            <input
+              [type]="showPassword ? 'text' : 'password'"
+              formControlName="adminPassword"
+              autocomplete="new-password"
+              class="w-full px-4 py-3 pr-12 bg-gray-800 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 hover:border-gray-500"
+              placeholder="Enter password"
+            />
+            <button
+              type="button"
+              (click)="togglePasswordVisibility()"
+              class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-300"
+            >
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" *ngIf="!showPassword">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+      </svg>
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" *ngIf="showPassword">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21"></path>
+      </svg>
+    </button>
+  </div>
+  <p class="text-red-400 text-sm" *ngIf="getFieldError('adminPassword')">{{ getFieldError('adminPassword') }}</p>
+</div>
+
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-gray-300">
+            Confirm Password <span class="text-red-400">*</span>
+          </label>
+          <div class="relative">
+            <input
+              [type]="showConfirmPassword ? 'text' : 'password'"
+              formControlName="confirmPassword"
+              class="w-full px-4 py-3 pr-12 bg-gray-800 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 hover:border-gray-500"
+              placeholder="Confirm password"
+            />
+            <button
+              type="button"
+              (click)="toggleConfirmPasswordVisibility()"
+              class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-300"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" *ngIf="!showConfirmPassword">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+              </svg>
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" *ngIf="showConfirmPassword">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21"></path>
+              </svg>
+            </button>
+          </div>
+          <p class="text-red-400 text-sm" *ngIf="getFieldError('confirmPassword')">{{ getFieldError('confirmPassword') }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex flex-col sm:flex-row gap-4 pt-6 border-t border-gray-700">
+      <button
+        type="button"
+        (click)="cancel()"
+        class="px-6 py-3 bg-gray-700 hover:bg-gray-600 text-white font-medium rounded-xl transition-all duration-200 flex items-center justify-center gap-2"
+        [disabled]="isLoading"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+        Cancel
+      </button>
+
+      <button
+        type="submit"
+        class="flex-1 px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-medium rounded-xl transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50"
+        [disabled]="isLoading || companyForm.invalid"
+      >
+        <svg class="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24" *ngIf="isLoading">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <!-- <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" *ng -->
+         <svg class="w-5 h-5" *ngIf="!isLoading" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+        <span>{{ isLoading ? 'Saving...' : (isEdit ? 'Update Company' : 'Create Company') }}</span>
+      </button>
+    </div>
+  </form>
+</div>
