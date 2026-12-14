@@ -55,7 +55,7 @@
             this.router.navigate(['/corp/dashboard']);
             break;
           case 'USER':
-            this.router.navigate(['/dashboard']);
+            this.router.navigate(['/me/dashboard']);
             break;
           default:
             this.router.navigate(['/']);

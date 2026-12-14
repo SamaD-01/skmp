@@ -38,11 +38,31 @@ export class CompanyListComponent implements OnInit {
     this.loadCompanies();
   }
 
+  /** 'current' = active + suspended companies; 'archived' = archived ones (restorable). */
+  scope: 'current' | 'archived' = 'current';
+
+  setScope(scope: 'current' | 'archived'): void {
+    this.scope = scope;
+    this.selectedCompanies.clear();
+    this.currentPage = 1;
+    this.loadCompanies();
+  }
+
+  restoreCompany(company: Company): void {
+    this.companyService.restoreCompany(company.id!).subscribe({
+      next: () => {
+        this.companies = this.companies.filter(c => c.id !== company.id);
+        this.onRefresh.emit();
+      },
+      error: (error) => this.errorMessage = error.message || 'Failed to restore company',
+    });
+  }
+
   loadCompanies(): void {
     this.isLoading = true;
     this.errorMessage = '';
-    
-    this.companyService.getCompanies().subscribe({
+
+    this.companyService.listCompanies(this.scope === 'archived' ? 'archived' : undefined).subscribe({
       next: (companies) => {
         this.companies = companies;
         this.isLoading = false;
@@ -50,7 +70,6 @@ export class CompanyListComponent implements OnInit {
       error: (error) => {
         this.errorMessage = error.message || 'Failed to load companies';
         this.isLoading = false;
-        console.error('Error loading companies:', error);
       }
     });
   }
@@ -158,9 +177,8 @@ export class CompanyListComponent implements OnInit {
           this.loadCompanies(); // Refresh the list
         },
         error: (error) => {
-          this.errorMessage = error.message || 'Failed to delete company';
+          this.errorMessage = error.message || 'Failed to archive company';
           this.isLoading = false;
-          console.error('Error deleting company:', error);
         }
       });
     }
@@ -176,7 +194,7 @@ export class CompanyListComponent implements OnInit {
     
     this.companyService.updateCompanyStatus(company.id!, newStatus).subscribe({
       next: (updatedCompany) => {
-        this.onStatusToggle.emit({ id: company.id!, status: newStatus });
+        this.onStatusToggle.emit({ id: company.id!, status: newStatus as 'active' | 'inactive' });
         // Update the company in the local array
         const index = this.companies.findIndex(c => c.id === company.id);
         if (index !== -1) {
@@ -185,7 +203,6 @@ export class CompanyListComponent implements OnInit {
       },
       error: (error) => {
         this.errorMessage = error.message || 'Failed to update company status';
-        console.error('Error updating company status:', error);
       }
     });
   }
@@ -221,9 +238,8 @@ export class CompanyListComponent implements OnInit {
         this.isLoading = false;
         this.loadCompanies();
       }).catch(error => {
-        this.errorMessage = 'Failed to delete some companies';
+        this.errorMessage = 'Failed to archive some companies';
         this.isLoading = false;
-        console.error('Error in bulk delete:', error);
       });
     }
   }
@@ -237,7 +253,6 @@ export class CompanyListComponent implements OnInit {
         },
         error: (error) => {
           this.errorMessage = error.message || 'Search failed';
-          console.error('Search error:', error);
         }
       });
     } else {

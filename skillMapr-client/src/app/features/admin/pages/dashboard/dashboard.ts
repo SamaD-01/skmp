@@ -1,13 +1,18 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { Company, CompanyService } from '../../../../core/services/company.service';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { UsersService } from '../../../../core/services/users.service';
+import { ToastService } from '../../../../core/services/toast.service';
+import { AppUser } from '../../../../core/models';
+import { errorMessage } from '../../../../core/http-error';
 import { ReactiveFormsModule } from '@angular/forms';
 import { CompanyListComponent } from "../../components/company-list/company-list";
 import { CompanyFormComponent } from '../../components/company-form/company-form';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [CommonModule, ReactiveFormsModule, CompanyListComponent, CompanyFormComponent],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, CompanyListComponent, CompanyFormComponent],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
 })
@@ -29,27 +34,20 @@ export class Dashboard implements OnInit {
 
   constructor(
     private companyService: CompanyService,
-    private cdr: ChangeDetectorRef  // Add ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private usersService: UsersService,
+    private toast: ToastService
   ) {}
 
   ngOnInit(): void {
-    console.log('Dashboard: Component initialized');
-    console.log('Dashboard: Checking authentication...');
     this.loadCompanies();
   }
 
+  /** Current (non-archived) companies; the statistics below are computed from them. */
   loadCompanies(): void {
     this.isLoading = true;
-    console.log('Dashboard: Loading companies...');
-    
-    // Test token manually
-    const token = localStorage.getItem('auth_token');
-    console.log('Dashboard: Token from localStorage:', token ? 'Token exists' : 'No token');
-    
-    // Use getAllCompanies instead of getCompanies with pagination
-    this.companyService.getAllCompanies().subscribe({
+    this.companyService.listCompanies().subscribe({
       next: (companies) => {
-        console.log('Dashboard: Companies loaded successfully:', companies);
         this.companies = companies;
         this.calculateStatistics();
         this.isLoading = false;
@@ -57,7 +55,7 @@ export class Dashboard implements OnInit {
         this.cdr.detectChanges();
       },
       error: (error) => {
-        console.error('Dashboard: Error loading companies:', error);
+        this.showNotification(error.message || 'Could not load companies', 'error');
         this.isLoading = false;
         this.cdr.detectChanges();
       }
@@ -104,37 +102,55 @@ export class Dashboard implements OnInit {
   onViewCompany(company: Company): void {
     this.selectedCompany = company;
     this.currentView = 'view';
+    this.loadAdmins(company);
   }
 
-  onDeleteCompany(companyId: string): void {
-    if (confirm('Are you sure you want to delete this company?')) {
-      this.companyService.deleteCompany(companyId).subscribe({
-        next: () => {
-          this.loadCompanies();
-          this.showNotification('Company deleted successfully', 'success');
-        },
-        error: (error) => {
-          console.error('Error deleting company:', error);
-          this.showNotification('Error deleting company', 'error');
-        }
-      });
+  // ---- Company administrators (individual accounts) ----
+
+  admins: AppUser[] = [];
+  adminsError = '';
+  newAdmin = { fullName: '', email: '', password: '' };
+  addingAdmin = false;
+
+  loadAdmins(company: Company): void {
+    this.admins = [];
+    this.adminsError = '';
+    if (company.status === 'archived') return;
+    this.companyService.getAdmins(company.id!).subscribe({
+      next: list => { this.admins = list; this.cdr.detectChanges(); },
+      error: e => { this.adminsError = e.message; this.cdr.detectChanges(); },
+    });
+  }
+
+  addAdmin(company: Company): void {
+    const { fullName, email, password } = this.newAdmin;
+    if (!fullName.trim() || !email.trim() || password.length < 8) {
+      this.showNotification('Name, email and a password of at least 8 characters are required', 'error');
+      return;
     }
+    this.addingAdmin = true;
+    this.usersService.create({ fullName: fullName.trim(), email: email.trim(), password,
+        role: 'COMPANY_ADMIN', companyId: Number(company.id) }).subscribe({
+      next: u => {
+        this.addingAdmin = false;
+        this.newAdmin = { fullName: '', email: '', password: '' };
+        this.showNotification(`${u.fullName} can now sign in as administrator of ${company.name}`, 'success');
+        this.loadAdmins(company);
+      },
+      error: e => { this.addingAdmin = false; this.showNotification(errorMessage(e), 'error'); this.cdr.detectChanges(); },
+    });
+  }
+
+  // The list component has already called the API; the dashboard only refreshes and notifies.
+  // (Previously both called it, which archived/toggled twice.)
+  onDeleteCompany(_companyId: string): void {
+    this.loadCompanies();
+    this.showNotification('Company archived. Its accounts are blocked; you can restore it from “Archived”.', 'success');
   }
 
   onStatusToggle(event: {id: string, status: 'active' | 'inactive'}): void {
-    this.companyService.updateCompanyStatus(event.id, event.status).subscribe({
-      next: () => {
-        this.loadCompanies();
-        this.showNotification(
-          `Company ${event.status === 'active' ? 'activated' : 'deactivated'} successfully`, 
-          'success'
-        );
-      },
-      error: (error) => {
-        console.error('Error updating company status:', error);
-        this.showNotification('Error updating company status', 'error');
-      }
-    });
+    this.loadCompanies();
+    this.showNotification(`Company ${event.status === 'active' ? 'activated' : 'suspended'}`, 'success');
   }
 
   onFormSave(company: Company): void {
@@ -153,8 +169,7 @@ export class Dashboard implements OnInit {
 
   // Utility methods
   private showNotification(message: string, type: 'success' | 'error'): void {
-    // You can implement a toast notification service here
-    console.log(`${type.toUpperCase()}: ${message}`);
+    type === 'success' ? this.toast.success(message) : this.toast.error(message);
   }
 
   getGrowthPercentage(): number {

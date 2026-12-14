@@ -1,1 +1,46 @@
-<p>users-list works!</p>
+<div class="mx-auto max-w-6xl space-y-6">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <h1 class="page-title">Collaborators</h1>
+      <p class="page-subtitle">Accounts of your company. Deactivated accounts cannot sign in.</p>
+    </div>
+    <a routerLink="/corp/users/new" class="btn-primary">Add collaborator</a>
+  </div>
+
+  <div class="card space-y-4">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <label class="sr-only" for="user-search">Search</label>
+      <input id="user-search" class="input sm:max-w-sm" placeholder="Search by name or email"
+             [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      <label class="flex items-center gap-2 text-sm text-gray-300">
+        <input type="checkbox" class="accent-purple-500" [ngModel]="showInactive()" (ngModelChange)="showInactive.set($event)" />
+        Show deactivated
+      </label>
+    </div>
+
+    <app-state [loading]="loading()" [error]="error()" [empty]="filtered().length === 0"
+               emptyText="No collaborators match. Add one with “Add collaborator”.">
+      <div class="overflow-x-auto">
+        <table class="table">
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
+          <tbody>
+            @for (u of filtered(); track u.id) {
+              <tr>
+                <td><a [routerLink]="['/corp/users', u.id]" class="font-medium text-white hover:text-purple-300">{{ u.fullName }}</a></td>
+                <td class="text-gray-400">{{ u.email }}</td>
+                <td>{{ u.role === 'COMPANY_ADMIN' ? 'Administrator' : 'Collaborator' }}</td>
+                <td><app-status [status]="u.active ? 'ACTIVE' : 'INACTIVE'" /></td>
+                <td class="text-right whitespace-nowrap">
+                  <a [routerLink]="['/corp/users', u.id]" class="btn-ghost">View</a>
+                  @if (u.role === 'USER') {
+                    <button type="button" class="btn-ghost" (click)="toggleActive(u)">{{ u.active ? 'Deactivate' : 'Reactivate' }}</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </app-state>
+  </div>
+</div>

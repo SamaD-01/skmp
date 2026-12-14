@@ -4,6 +4,9 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, BehaviorSubject } from 'rxjs';
 import { tap, catchError } from 'rxjs/operators';
 import { throwError } from 'rxjs';
+import { API_URL } from '../api.config';
+import { errorMessage } from '../http-error';
+import { AppUser } from '../models';
 
 export interface Company {
   id?: string;
@@ -15,9 +18,10 @@ export interface Company {
   description?: string;
   logo?: string;
   contactPerson?: string;
-  status: 'active' | 'inactive';
+  status: 'active' | 'inactive' | 'archived';
   createdAt?: Date;
   updatedAt?: Date;
+  archivedAt?: Date | null;
 }
 
 export interface CompanyCreateRequest {
@@ -52,7 +56,7 @@ export interface CompanyUpdateRequest {
   providedIn: 'root'
 })
 export class CompanyService {
-  private readonly API_URL = 'http://localhost:8080/api/companies'; // Verify this matches your Spring Boot backend 
+  private readonly API_URL = `${API_URL}/companies`;
   private companiesSubject = new BehaviorSubject<Company[]>([]);
   public companies$ = this.companiesSubject.asObservable();
 
@@ -69,7 +73,7 @@ export class CompanyService {
   }
 
   // Get all companies with pagination
-  getCompanies(page = 0, size = 10, sortBy = 'name', sortDir = 'asc'): Observable<Company[]> {
+  getCompanies(page = 0, size = 100, sortBy = 'name', sortDir = 'asc'): Observable<Company[]> {
     const params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString())
@@ -141,33 +145,27 @@ export class CompanyService {
     this.getAllCompanies().subscribe();
   }
 
-  private handleError(error: any): Observable<never> {
-    console.error('CompanyService: An error occurred:', error);
-    console.error('CompanyService: Error status:', error.status);
-    console.error('CompanyService: Error message:', error.message);
-    console.error('CompanyService: Error details:', error);
-    
-    // Handle network errors
-    if (error.status === 0) {
-      console.error('CompanyService: Network error - check if backend is running and CORS is configured');
-      return throwError(() => new Error('Network error: Unable to connect to server. Please check if the backend is running.'));
-    }
-    
-    // Handle specific error cases
-    if (error.status === 409) {
-      return throwError(() => new Error('Email already exists'));
-    } else if (error.status === 404) {
-      return throwError(() => new Error('Company not found'));
-    } else if (error.status === 401) {
-      console.error('CompanyService: Unauthorized - check if JWT token is valid');
-      return throwError(() => new Error('Unauthorized access - please check your authentication'));
-    } else if (error.status === 403) {
-      return throwError(() => new Error('Access forbidden'));
-    } else if (error.status === 400 && error.error?.fieldErrors) {
-      const errorMessages = Object.values(error.error.fieldErrors).join(', ');
-      return throwError(() => new Error(`Validation errors: ${errorMessages}`));
-    }
-    
-    return throwError(() => new Error(`Server error (${error.status}): ${error.message || 'An unexpected error occurred'}`));
+  /** SA: archived companies are hidden unless status === 'archived'. Loads up to 100 (server maximum). */
+  listCompanies(status?: 'active' | 'inactive' | 'archived'): Observable<Company[]> {
+    let params = new HttpParams().set('size', 100).set('sortBy', 'name');
+    if (status) params = params.set('status', status);
+    return this.http.get<Company[]>(this.API_URL, { params }).pipe(catchError(this.handleError));
+  }
+
+  /** Archiving replaces hard deletion: accounts are blocked, data is kept, the company can be restored. */
+  archiveCompany(id: string): Observable<void> {
+    return this.deleteCompany(id);
+  }
+
+  restoreCompany(id: string): Observable<Company> {
+    return this.http.post<Company>(`${this.API_URL}/${id}/restore`, {}).pipe(catchError(this.handleError));
+  }
+
+  getAdmins(id: string): Observable<AppUser[]> {
+    return this.http.get<AppUser[]>(`${this.API_URL}/${id}/admins`).pipe(catchError(this.handleError));
+  }
+
+  private handleError(error: unknown): Observable<never> {
+    return throwError(() => new Error(errorMessage(error)));
   }
 }

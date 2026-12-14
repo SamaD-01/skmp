@@ -1,0 +1,62 @@
+<div class="min-h-screen bg-gray-950 text-gray-100 lg:flex">
+  <!-- Sidebar -->
+  <aside
+    class="fixed inset-y-0 left-0 z-40 w-64 transform bg-gray-900 border-r border-gray-800 transition-transform duration-200 lg:static lg:translate-x-0"
+    [class.-translate-x-full]="!menuOpen()"
+    aria-label="Main navigation">
+    <div class="flex h-16 items-center px-6 border-b border-gray-800">
+      <span class="text-lg font-bold bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">SkillMapr</span>
+    </div>
+    <nav class="p-4 space-y-1">
+      @for (item of nav(); track item.link) {
+        <a [routerLink]="item.link"
+           routerLinkActive="bg-purple-600/20 text-white border-purple-500"
+           [routerLinkActiveOptions]="{ exact: false }"
+           (click)="menuOpen.set(false)"
+           class="block rounded-lg border-l-2 border-transparent px-4 py-2.5 text-sm text-gray-300 hover:bg-gray-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500">
+          {{ item.label }}
+        </a>
+      }
+    </nav>
+  </aside>
+
+  @if (menuOpen()) {
+    <div class="fixed inset-0 z-30 bg-black/60 lg:hidden" (click)="menuOpen.set(false)" aria-hidden="true"></div>
+  }
+
+  <div class="flex-1 min-w-0">
+    <!-- Top bar -->
+    <header class="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-gray-800 bg-gray-950/90 px-4 backdrop-blur sm:px-6">
+      <button type="button" class="rounded-lg p-2 text-gray-300 hover:bg-gray-800 lg:hidden"
+              (click)="menuOpen.set(!menuOpen())" [attr.aria-expanded]="menuOpen()" aria-label="Toggle navigation">
+        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="ml-auto flex items-center gap-4">
+        <div class="text-right leading-tight">
+          <p class="text-sm font-medium text-white">{{ user?.name || user?.email }}</p>
+          <p class="text-xs text-gray-400">{{ roleLabel }}@if (user?.company) { · {{ user?.company }} }</p>
+        </div>
+        <button type="button" (click)="logout()"
+                class="rounded-lg border border-gray-700 px-3 py-2 text-sm text-gray-300 hover:bg-gray-800 hover:text-white">
+          Sign out
+        </button>
+      </div>
+    </header>
+
+    <main class="p-4 sm:p-6 lg:p-8">
+      <router-outlet />
+    </main>
+  </div>
+
+  <!-- Notifications -->
+  <div class="fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0" aria-live="polite">
+    @for (t of toasts.toasts(); track t.id) {
+      <div role="status"
+           class="flex items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-xl"
+           [class]="t.kind === 'success' ? 'border-green-500/40 bg-green-950 text-green-200' : 'border-red-500/40 bg-red-950 text-red-200'">
+        <span class="flex-1">{{ t.text }}</span>
+        <button type="button" (click)="toasts.dismiss(t.id)" class="opacity-70 hover:opacity-100" aria-label="Dismiss">✕</button>
+      </div>
+    }
+  </div>
+</div>

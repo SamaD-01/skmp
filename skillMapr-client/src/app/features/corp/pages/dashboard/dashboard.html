@@ -1,79 +1,73 @@
-<div class="min-h-screen bg-gray-900 p-6">
-  <div class="max-w-7xl mx-auto">
-    <!-- Header -->
-    <div class="mb-8">
-      <h1 class="text-3xl font-bold text-white mb-2">Corporate Dashboard</h1>
-      <p class="text-gray-400">Manage your company's skill mapping and employee development</p>
-    </div>
-
-    <!-- Stats Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-      <div class="bg-gray-800 rounded-lg p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-gray-400 text-sm">Total Employees</p>
-            <p class="text-2xl font-bold text-white">0</p>
-          </div>
-          <div class="bg-blue-500/20 p-3 rounded-lg">
-            <i class="fas fa-users text-blue-400 text-xl"></i>
-          </div>
-        </div>
-      </div>
-
-      <div class="bg-gray-800 rounded-lg p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-gray-400 text-sm">Active Skills</p>
-            <p class="text-2xl font-bold text-white">0</p>
-          </div>
-          <div class="bg-green-500/20 p-3 rounded-lg">
-            <i class="fas fa-cogs text-green-400 text-xl"></i>
-          </div>
-        </div>
-      </div>
-
-      <div class="bg-gray-800 rounded-lg p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-gray-400 text-sm">Departments</p>
-            <p class="text-2xl font-bold text-white">0</p>
-          </div>
-          <div class="bg-purple-500/20 p-3 rounded-lg">
-            <i class="fas fa-building text-purple-400 text-xl"></i>
-          </div>
-        </div>
-      </div>
-
-      <div class="bg-gray-800 rounded-lg p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-gray-400 text-sm">Skill Gaps</p>
-            <p class="text-2xl font-bold text-white">0</p>
-          </div>
-          <div class="bg-red-500/20 p-3 rounded-lg">
-            <i class="fas fa-exclamation-triangle text-red-400 text-xl"></i>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Quick Actions -->
-    <div class="bg-gray-800 rounded-lg p-6">
-      <h2 class="text-xl font-semibold text-white mb-4">Quick Actions</h2>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <button class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-3 rounded-lg flex items-center space-x-2 transition-colors">
-          <i class="fas fa-user-plus"></i>
-          <span>Add Employee</span>
-        </button>
-        <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-3 rounded-lg flex items-center space-x-2 transition-colors">
-          <i class="fas fa-plus"></i>
-          <span>Create Skill</span>
-        </button>
-        <button class="bg-green-600 hover:bg-green-700 text-white px-4 py-3 rounded-lg flex items-center space-x-2 transition-colors">
-          <i class="fas fa-chart-bar"></i>
-          <span>View Reports</span>
-        </button>
-      </div>
-    </div>
+<div class="mx-auto max-w-7xl space-y-8">
+  <div>
+    <h1 class="page-title">Company dashboard</h1>
+    <p class="page-subtitle">Skills, staffing and learning across your company.</p>
   </div>
+
+  <app-state [loading]="loading()" [error]="error()">
+    @if (data(); as d) {
+      @if (d.pendingSkillReviews > 0 || d.pendingProjectRequests > 0) {
+        <div class="grid gap-4 sm:grid-cols-2">
+          @if (d.pendingSkillReviews > 0) {
+            <a routerLink="/corp/skill-reviews" class="card flex items-center justify-between border-amber-500/40 hover:bg-gray-800">
+              <span><span class="text-2xl font-bold text-amber-300">{{ d.pendingSkillReviews }}</span>
+                <span class="ml-2 text-gray-300">skill declaration(s) waiting for review</span></span>
+              <span class="text-sm text-amber-300">Review →</span>
+            </a>
+          }
+          @if (d.pendingProjectRequests > 0) {
+            <a routerLink="/corp/projects" class="card flex items-center justify-between border-blue-500/40 hover:bg-gray-800">
+              <span><span class="text-2xl font-bold text-blue-300">{{ d.pendingProjectRequests }}</span>
+                <span class="ml-2 text-gray-300">project join request(s) pending</span></span>
+              <span class="text-sm text-blue-300">Open projects →</span>
+            </a>
+          }
+        </div>
+      }
+
+      <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <app-stat label="Collaborators" [value]="d.collaborators" [hint]="d.activeCollaborators + ' active'" />
+        <app-stat label="Approved skills" [value]="d.approvedSkills" hint="Validated declarations" />
+        <app-stat label="Projects" [value]="d.openProjects + d.inProgressProjects + d.closedProjects"
+                  [hint]="d.openProjects + ' open · ' + d.inProgressProjects + ' in progress · ' + d.closedProjects + ' closed'" />
+        <app-stat label="Learning paths" [value]="d.learningPaths"
+                  [hint]="d.learningInProgress + ' in progress · ' + d.learningCompleted + ' completed'" />
+      </div>
+
+      <div class="mt-6 grid gap-6 lg:grid-cols-2">
+        <section class="card">
+          <h2 class="text-lg font-semibold text-white">Most common approved skills</h2>
+          @if (d.topApprovedSkills.length === 0) {
+            <p class="mt-4 text-sm text-gray-400">No approved skills yet. Approve declarations in <a routerLink="/corp/skill-reviews" class="text-purple-300 underline">Skill reviews</a>.</p>
+          } @else {
+            <ul class="mt-4 space-y-3">
+              @for (s of d.topApprovedSkills; track s.name) {
+                <li class="flex items-center gap-3">
+                  <span class="w-40 truncate text-sm text-gray-200">{{ s.name }}</span>
+                  <div class="h-2 flex-1 rounded-full bg-gray-800">
+                    <div class="h-2 rounded-full bg-purple-500" [style.width.%]="(s.count / d.topApprovedSkills[0].count) * 100"></div>
+                  </div>
+                  <span class="w-8 text-right text-sm text-gray-400">{{ s.count }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        <section class="card">
+          <h2 class="text-lg font-semibold text-white">Learning</h2>
+          <dl class="mt-4 grid grid-cols-3 gap-4 text-center">
+            <div><dt class="text-xs text-gray-400">In progress</dt><dd class="text-2xl font-bold text-white">{{ d.learningInProgress }}</dd></div>
+            <div><dt class="text-xs text-gray-400">Completed</dt><dd class="text-2xl font-bold text-green-300">{{ d.learningCompleted }}</dd></div>
+            <div><dt class="text-xs text-gray-400">Overdue</dt><dd class="text-2xl font-bold" [class.text-red-300]="d.learningOverdue > 0">{{ d.learningOverdue }}</dd></div>
+          </dl>
+          <div class="mt-6 flex flex-wrap gap-3">
+            <a routerLink="/corp/users/new" class="btn-primary">Add collaborator</a>
+            <a routerLink="/corp/projects/new" class="btn-secondary">New project</a>
+            <a routerLink="/corp/learning/new" class="btn-secondary">New learning path</a>
+          </div>
+        </section>
+      </div>
+    }
+  </app-state>
 </div>

@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, BehaviorSubject, tap, throwError } from 'rxjs';
 import { Router } from '@angular/router';
+import { API_BASE_URL, API_URL } from '../api.config';
 
 export interface User {
   id: string;
@@ -32,7 +33,7 @@ export interface LoginCredentials {
   providedIn: 'root'
 })
 export class AuthService {
-  private readonly API_URL = 'http://localhost:8080/api/auth';
+  private readonly API_URL = `${API_URL}/auth`;
   private currentUserSubject = new BehaviorSubject<User | null>(null);
   public currentUser$ = this.currentUserSubject.asObservable();
 
@@ -78,12 +79,12 @@ export class AuthService {
   // OAuth Login - These need to redirect, not make AJAX calls
   loginWithGoogle(): void {
     // Redirect to OAuth2 authorization endpoint
-    window.location.href = 'http://localhost:8080/oauth2/authorization/google';
+    window.location.href = `${API_BASE_URL}/oauth2/authorization/google`;
   }
 
   loginWithGithub(): void {
     // Redirect to OAuth2 authorization endpoint  
-    window.location.href = 'http://localhost:8080/oauth2/authorization/github';
+    window.location.href = `${API_BASE_URL}/oauth2/authorization/github`;
   }
 
   // Password Reset
@@ -153,7 +154,7 @@ export class AuthService {
         this.router.navigate(['/corp/dashboard']);
         break;
       case 'USER':
-        this.router.navigate(['/dashboard']);
+        this.router.navigate(['/me/dashboard']);
         break;
       default:
         this.router.navigate(['/']);

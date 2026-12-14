@@ -1,191 +1,90 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
-import { Project, ProjectService, ProjectCreateRequest, ProjectUpdateRequest } from '../../../../core/services/project.service';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ProjectService } from '../../../../core/services/project.service';
+import { SkillsService } from '../../../../core/services/skills.service';
+import { ToastService } from '../../../../core/services/toast.service';
+import { ProjectStatus, Skill } from '../../../../core/models';
+import { errorMessage } from '../../../../core/http-error';
 
+/** Create or edit a company project (name, description, lifecycle status, dates, required skills). */
 @Component({
   selector: 'app-project-form',
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './project-form.html',
   styleUrl: './project-form.css'
 })
 export class ProjectForm implements OnInit {
-  @Input() project: Project | null = null;
-  @Input() isEdit = false;
-  @Input() companyId!: number;
-  @Output() onCancel = new EventEmitter<void>();
-  @Output() onSave = new EventEmitter<Project>();
+  private fb = inject(FormBuilder);
+  private projects = inject(ProjectService);
+  private skillsApi = inject(SkillsService);
+  private toast = inject(ToastService);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
 
-  projectForm: FormGroup;
-  isLoading = false;
-  errorMessage = '';
+  protected editId = signal<number | null>(null);
+  protected catalogue = signal<Skill[]>([]);
+  protected selected = signal<Set<number>>(new Set());
+  protected saving = signal(false);
+  protected error = signal<string | null>(null);
 
-  statusOptions = [
-    { value: 'active', label: 'Active', color: 'text-green-400' },
-    { value: 'inactive', label: 'Inactive', color: 'text-gray-400' },
-    { value: 'completed', label: 'Completed', color: 'text-blue-400' },
-    { value: 'on_hold', label: 'On Hold', color: 'text-yellow-400' }
-  ];
-
-  priorityOptions = [
-    { value: 'low', label: 'Low', color: 'text-green-400' },
-    { value: 'medium', label: 'Medium', color: 'text-yellow-400' },
-    { value: 'high', label: 'High', color: 'text-orange-400' },
-    { value: 'critical', label: 'Critical', color: 'text-red-400' }
-  ];
-
-  constructor(
-    private fb: FormBuilder,
-    private projectService: ProjectService
-  ) {
-    this.projectForm = this.createForm();
-  }
+  protected form = this.fb.nonNullable.group({
+    name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
+    description: ['', [Validators.maxLength(2000)]],
+    status: ['OPEN' as ProjectStatus, Validators.required],
+    startDate: [''],
+    endDate: [''],
+  });
 
   ngOnInit(): void {
-    if (this.project && this.isEdit) {
-      this.populateForm();
-    }
-  }
-
-  private createForm(): FormGroup {
-    return this.fb.group({
-      name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
-      description: ['', [Validators.maxLength(1000)]],
-      status: ['active', Validators.required],
-      priority: ['medium', Validators.required],
-      startDate: [''],
-      endDate: [''],
-      budget: [null, [Validators.min(0)]],
-      managerId: [null],
-      skills: [''],
-      progress: [0, [Validators.min(0), Validators.max(100)]]
-    });
-  }
-
-  private populateForm(): void {
-    if (this.project) {
-      this.projectForm.patchValue({
-        name: this.project.name,
-        description: this.project.description || '',
-        status: this.project.status,
-        priority: this.project.priority,
-        startDate: this.project.startDate ? this.formatDateForInput(this.project.startDate) : '',
-        endDate: this.project.endDate ? this.formatDateForInput(this.project.endDate) : '',
-        budget: this.project.budget || null,
-        managerId: this.project.managerId || null,
-        skills: this.project.skills ? this.project.skills.join(', ') : '',
-        progress: this.project.progress || 0
-      });
-    }
-  }
-
-  private formatDateForInput(dateString: string): string {
-    const date = new Date(dateString);
-    return date.toISOString().split('T')[0];
-  }
-
-  onSubmit(): void {
-    if (this.projectForm.valid) {
-      this.isLoading = true;
-      this.errorMessage = '';
-      
-      const formData = { ...this.projectForm.value };
-      
-      // Process skills as array
-      if (formData.skills) {
-        formData.skills = formData.skills.split(',').map((skill: string) => skill.trim()).filter((skill: string) => skill);
-      } else {
-        formData.skills = [];
-      }
-
-      // Add companyId
-      formData.companyId = this.companyId;
-
-      const operation = this.isEdit && this.project?.id
-        ? this.projectService.updateProject(this.project.id, formData as ProjectUpdateRequest)
-        : this.projectService.createProject(formData as ProjectCreateRequest);
-
-      operation.subscribe({
-        next: (project) => {
-          this.isLoading = false;
-          this.onSave.emit(project);
-          this.resetForm();
+    this.skillsApi.catalogue().subscribe({ next: s => this.catalogue.set(s), error: () => this.catalogue.set([]) });
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) {
+      this.editId.set(Number(id));
+      this.projects.get(Number(id)).subscribe({
+        next: p => {
+          this.form.patchValue({ name: p.name, description: p.description ?? '', status: p.status,
+            startDate: p.startDate ?? '', endDate: p.endDate ?? '' });
+          this.selected.set(new Set((p.requiredSkills ?? []).map(s => s.id)));
         },
-        error: (error) => {
-          this.isLoading = false;
-          this.errorMessage = error.message || 'An error occurred while saving the project';
-          console.error('Error saving project:', error);
-        }
+        error: e => this.error.set(errorMessage(e)),
       });
-    } else {
-      this.markFormGroupTouched();
     }
   }
 
-  cancel(): void {
-    this.onCancel.emit();
-    this.resetForm();
-  }
-
-  private resetForm(): void {
-    this.projectForm.reset();
-    this.projectForm.patchValue({ 
-      status: 'active',
-      priority: 'medium',
-      progress: 0
-    });
-    this.errorMessage = '';
-  }
-
-  private markFormGroupTouched(): void {
-    Object.keys(this.projectForm.controls).forEach(key => {
-      const control = this.projectForm.get(key);
-      control?.markAsTouched();
+  protected toggleSkill(id: number): void {
+    this.selected.update(set => {
+      const next = new Set(set);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
     });
   }
 
-  getFieldError(fieldName: string): string {
-    const field = this.projectForm.get(fieldName);
-    if (field?.errors && field.touched) {
-      if (field.errors['required']) return `${this.getFieldDisplayName(fieldName)} is required`;
-      if (field.errors['minlength']) {
-        const requiredLength = field.errors['minlength'].requiredLength;
-        return `${this.getFieldDisplayName(fieldName)} must be at least ${requiredLength} characters`;
-      }
-      if (field.errors['maxlength']) {
-        const maxLength = field.errors['maxlength'].requiredLength;
-        return `${this.getFieldDisplayName(fieldName)} cannot exceed ${maxLength} characters`;
-      }
-      if (field.errors['min']) {
-        const minValue = field.errors['min'].min;
-        return `${this.getFieldDisplayName(fieldName)} must be at least ${minValue}`;
-      }
-      if (field.errors['max']) {
-        const maxValue = field.errors['max'].max;
-        return `${this.getFieldDisplayName(fieldName)} cannot exceed ${maxValue}`;
-      }
+  protected get datesInvalid(): boolean {
+    const { startDate, endDate } = this.form.getRawValue();
+    return !!startDate && !!endDate && endDate < startDate;
+  }
+
+  submit(): void {
+    if (this.form.invalid || this.datesInvalid) {
+      this.form.markAllAsTouched();
+      return;
     }
-    return '';
-  }
-
-  private getFieldDisplayName(fieldName: string): string {
-    const displayNames: { [key: string]: string } = {
-      name: 'Project Name',
-      description: 'Description',
-      status: 'Status',
-      priority: 'Priority',
-      startDate: 'Start Date',
-      endDate: 'End Date',
-      budget: 'Budget',
-      managerId: 'Manager',
-      skills: 'Skills',
-      progress: 'Progress'
+    const v = this.form.getRawValue();
+    const body = {
+      name: v.name.trim(),
+      description: v.description.trim() || null,
+      status: v.status,
+      startDate: v.startDate || null,
+      endDate: v.endDate || null,
+      requiredSkillIds: [...this.selected()],
     };
-    return displayNames[fieldName] || fieldName;
-  }
-
-  hasFieldError(fieldName: string): boolean {
-    const field = this.projectForm.get(fieldName);
-    return !!(field?.errors && field.touched);
+    this.saving.set(true);
+    this.error.set(null);
+    const id = this.editId();
+    (id ? this.projects.update(id, body) : this.projects.create(body)).subscribe({
+      next: p => { this.toast.success(id ? 'Project updated' : 'Project created'); this.router.navigate(['/corp/projects', p.id]); },
+      error: e => { this.error.set(errorMessage(e)); this.saving.set(false); },
+    });
   }
 }

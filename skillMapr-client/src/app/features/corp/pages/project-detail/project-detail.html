@@ -1,0 +1,92 @@
+<div class="mx-auto max-w-6xl space-y-6">
+  <a routerLink="/corp/projects" class="text-sm text-gray-400 hover:text-white">← Projects</a>
+  <app-state [loading]="loading()" [error]="error()">
+    @if (project(); as p) {
+      <div class="card space-y-4">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <div class="flex items-center gap-3"><h1 class="page-title">{{ p.name }}</h1><app-status [status]="p.status" /></div>
+            <p class="page-subtitle">{{ p.startDate ? (p.startDate | date:'mediumDate') : 'No start date' }} → {{ p.endDate ? (p.endDate | date:'mediumDate') : 'no end date' }}</p>
+          </div>
+          <div class="flex gap-2">
+            <a [routerLink]="['/corp/projects', p.id, 'edit']" class="btn-secondary">Edit</a>
+            <button type="button" class="btn-danger" (click)="remove(p)">Delete</button>
+          </div>
+        </div>
+        @if (p.description) { <p class="whitespace-pre-line text-gray-300">{{ p.description }}</p> }
+        <div class="flex flex-wrap gap-2">
+          @for (s of p.requiredSkills ?? []; track s.id) { <span class="badge bg-gray-800 text-gray-200">{{ s.name }}</span> }
+          @if (!p.requiredSkills?.length) { <span class="text-sm text-gray-500">No required skills listed.</span> }
+        </div>
+        @if (p.status === 'CLOSED') { <p class="text-sm text-amber-300">This project is closed: no new requests or assignments.</p> }
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-2">
+        <section class="card">
+          <h2 class="text-lg font-semibold text-white">Team ({{ team().length }})</h2>
+          @if (team().length === 0) {
+            <p class="mt-4 text-sm text-gray-400">Nobody is assigned yet.</p>
+          } @else {
+            <ul class="mt-4 divide-y divide-gray-800">
+              @for (a of team(); track a.id) {
+                <li class="flex items-center justify-between py-3 text-sm">
+                  <div><p class="font-medium text-white">{{ a.userFullName }}</p>
+                    <p class="text-gray-500">since {{ a.assignedAt | date:'mediumDate' }}@if (a.assignedByName) { · by {{ a.assignedByName }} }</p></div>
+                  <button type="button" class="btn-ghost" (click)="unassign(a)">Remove</button>
+                </li>
+              }
+            </ul>
+          }
+          @if (p.status !== 'CLOSED') {
+            <form class="mt-4 flex flex-col gap-3 border-t border-gray-800 pt-4 sm:flex-row sm:items-end" (ngSubmit)="assign()">
+              <div class="flex-1">
+                <label class="label" for="assignee">Assign directly</label>
+                <select id="assignee" name="assignee" class="input" [(ngModel)]="assignUserId">
+                  <option [ngValue]="null">Choose a person…</option>
+                  @for (u of assignable(); track u.id) { <option [ngValue]="u.id">{{ u.fullName }}</option> }
+                </select>
+              </div>
+              <button type="submit" class="btn-primary" [disabled]="!assignUserId || busy()">Assign</button>
+            </form>
+          }
+        </section>
+
+        <section class="card">
+          <h2 class="text-lg font-semibold text-white">Join requests</h2>
+          @if (pending().length === 0) {
+            <p class="mt-4 text-sm text-gray-400">No pending requests.</p>
+          } @else {
+            <ul class="mt-4 divide-y divide-gray-800">
+              @for (r of pending(); track r.id) {
+                <li class="space-y-2 py-3 text-sm">
+                  <div class="flex items-center justify-between gap-3">
+                    <p><span class="font-medium text-white">{{ r.userFullName }}</span> <span class="text-gray-500">· {{ r.createdAt | date:'mediumDate' }}</span></p>
+                    <div class="flex gap-2">
+                      <button type="button" class="btn-success" [disabled]="busy() || p.status === 'CLOSED'" (click)="decide(r, true)">Approve</button>
+                      <button type="button" class="btn-secondary" [disabled]="busy()" (click)="decide(r, false)">Decline</button>
+                    </div>
+                  </div>
+                  @if (r.message) { <p class="text-gray-400">“{{ r.message }}”</p> }
+                </li>
+              }
+            </ul>
+          }
+          @if (history().length > 0) {
+            <details class="mt-4 border-t border-gray-800 pt-4">
+              <summary class="cursor-pointer text-sm text-gray-400">History ({{ history().length }})</summary>
+              <ul class="mt-3 space-y-2 text-sm">
+                @for (r of history(); track r.id) {
+                  <li class="flex flex-wrap items-center gap-2">
+                    <span class="text-gray-200">{{ r.userFullName }}</span><app-status [status]="r.status" />
+                    <span class="text-gray-500">{{ (r.decidedAt ?? r.createdAt) | date:'mediumDate' }}@if (r.decidedByName) { · {{ r.decidedByName }} }</span>
+                    @if (r.decisionReason) { <span class="text-gray-400">— {{ r.decisionReason }}</span> }
+                  </li>
+                }
+              </ul>
+            </details>
+          }
+        </section>
+      </div>
+    }
+  </app-state>
+</div>

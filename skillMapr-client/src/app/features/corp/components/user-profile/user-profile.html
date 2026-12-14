@@ -1,1 +1,62 @@
-<p>user-profile works!</p>
+<div class="mx-auto max-w-5xl space-y-6">
+  <a routerLink="/corp/users" class="text-sm text-gray-400 hover:text-white">← Collaborators</a>
+  <app-state [loading]="loading()" [error]="error()">
+    @if (user(); as u) {
+      <div class="card flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 class="page-title">{{ u.fullName }}</h1>
+          <p class="page-subtitle">{{ u.email }} · {{ u.role === 'COMPANY_ADMIN' ? 'Administrator' : 'Collaborator' }} · since {{ u.createdAt | date:'mediumDate' }}</p>
+        </div>
+        <app-status [status]="u.active ? 'ACTIVE' : 'INACTIVE'" />
+      </div>
+
+      @if (manageable(u)) {
+        <div class="card space-y-4">
+          <h2 class="text-lg font-semibold text-white">Account</h2>
+          <div class="flex flex-wrap gap-3">
+            <a [routerLink]="['/corp/users', u.id, 'edit']" class="btn-secondary">Edit details</a>
+            <button type="button" class="btn-secondary" (click)="showPassword.set(!showPassword())">Set new password</button>
+            <button type="button" class="btn-secondary" (click)="toggleActive(u)">{{ u.active ? 'Deactivate' : 'Reactivate' }}</button>
+            <button type="button" class="btn-danger" (click)="remove(u)">Delete account</button>
+          </div>
+          @if (showPassword()) {
+            <form class="flex flex-col gap-3 sm:flex-row sm:items-end" (ngSubmit)="resetPassword(u)">
+              <div class="flex-1">
+                <label class="label" for="pw">New password (min. 8 characters)</label>
+                <input id="pw" name="pw" type="password" class="input" autocomplete="new-password" [(ngModel)]="newPassword" />
+              </div>
+              <button type="submit" class="btn-primary">Save password</button>
+            </form>
+          }
+        </div>
+      }
+
+      <section class="card">
+        <h2 class="text-lg font-semibold text-white">Declared skills</h2>
+        @if (declarations().length === 0) {
+          <p class="mt-4 text-sm text-gray-400">No skills declared yet.</p>
+        } @else {
+          <div class="mt-4 overflow-x-auto">
+            <table class="table">
+              <thead><tr><th>Skill</th><th>Level</th><th>Years</th><th>Status</th><th>Reviewed</th></tr></thead>
+              <tbody>
+                @for (d of declarations(); track d.id) {
+                  <tr>
+                    <td class="font-medium text-white">{{ d.skillName }}</td>
+                    <td>{{ d.level | titlecase }}</td>
+                    <td>{{ d.yearsOfExperience }}</td>
+                    <td><app-status [status]="d.status" /></td>
+                    <td class="text-gray-400">{{ d.reviewedByName ? d.reviewedByName + ', ' + (d.reviewedAt | date:'mediumDate') : '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        @if (manageable(u)) {
+          <p class="mt-4 text-sm text-gray-400">Pending declarations are reviewed in <a routerLink="/corp/skill-reviews" class="text-purple-300 underline">Skill reviews</a>.</p>
+        }
+      </section>
+    }
+  </app-state>
+</div>
