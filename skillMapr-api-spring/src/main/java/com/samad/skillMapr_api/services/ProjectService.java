@@ -29,7 +29,7 @@ import lombok.RequiredArgsConstructor;
 @Transactional
 public class ProjectService {
 
-    private static final Set<String> SORTABLE = Set.of("id", "name");
+    private static final Set<String> SORTABLE = Set.of("id", "name", "status", "startDate", "endDate", "createdAt");
 
     private final ProjectRepository projectRepository;
     private final SkillRepository skillRepository;
@@ -43,7 +43,11 @@ public class ProjectService {
                 .description(request.getDescription())
                 .company(companyRepository.getReferenceById(companyId))
                 .requiredSkills(resolveSkills(request.getRequiredSkillIds()))
+                .status(request.getStatus() == null ? Project.Status.OPEN : request.getStatus())
+                .startDate(request.getStartDate())
+                .endDate(request.getEndDate())
                 .build();
+        validateDates(project);
         return ProjectResponse.fromEntity(projectRepository.save(project));
     }
 
@@ -61,6 +65,16 @@ public class ProjectService {
         if (request.getRequiredSkillIds() != null) {
             project.setRequiredSkills(resolveSkills(request.getRequiredSkillIds()));
         }
+        if (request.getStatus() != null) {
+            project.setStatus(request.getStatus());
+        }
+        if (request.getStartDate() != null) {
+            project.setStartDate(request.getStartDate());
+        }
+        if (request.getEndDate() != null) {
+            project.setEndDate(request.getEndDate());
+        }
+        validateDates(project);
         return ProjectResponse.fromEntity(project);
     }
 
@@ -104,6 +118,12 @@ public class ProjectService {
         Project project = find(projectId);
         project.getRequiredSkills().removeIf(skill -> skill.getId().equals(skillId));
         return ProjectResponse.fromEntity(project);
+    }
+
+    private static void validateDates(Project p) {
+        if (p.getStartDate() != null && p.getEndDate() != null && p.getEndDate().isBefore(p.getStartDate())) {
+            throw ApiException.badRequest("End date must be on or after the start date");
+        }
     }
 
     private Project find(Long id) {

@@ -1,5 +1,7 @@
 package com.samad.skillMapr_api.dto.Project;
 
+import java.time.LocalDate;
+import com.samad.skillMapr_api.models.Project;
 import java.util.List;
 
 import jakarta.validation.constraints.NotBlank;
@@ -16,4 +18,11 @@ public class ProjectCreateRequest {
     private String description;
 
     private List<Long> requiredSkillIds;
+
+    /** OPEN (default on create), IN_PROGRESS or CLOSED. */
+    private Project.Status status;
+
+    private LocalDate startDate;
+
+    private LocalDate endDate;
 }

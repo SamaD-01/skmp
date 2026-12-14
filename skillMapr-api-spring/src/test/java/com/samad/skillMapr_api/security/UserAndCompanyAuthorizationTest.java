@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import com.samad.skillMapr_api.models.Company;
 import com.samad.skillMapr_api.models.Role;
 
 /** Account management, privilege escalation and platform-level operations (audit probes P4, P5, P16). */
@@ -178,11 +179,11 @@ class UserAndCompanyAuthorizationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void deletingCompanyRemovesItsDataOnly() throws Exception {
+    void deletingCompanyArchivesItAndKeepsItsData() throws Exception {
         mvc.perform(deleteAs(superAdmin, "/api/companies/{id}", tenantA.getId())).andExpect(status().isNoContent());
-        assertThat(users.findById(userA1.getId())).isEmpty();
-        assertThat(projects.findById(projectA.getId())).isEmpty();
-        assertThat(users.findById(userB1.getId())).isPresent();
-        assertThat(projects.findById(projectB.getId())).isPresent();
+        assertThat(users.findById(userA1.getId())).isPresent();
+        assertThat(projects.findById(projectA.getId())).isPresent();
+        assertThat(companies.findById(tenantA.getId()).orElseThrow().getStatus()).isEqualTo(Company.CompanyStatus.ARCHIVED);
+        assertThat(companies.findById(tenantB.getId()).orElseThrow().getStatus()).isEqualTo(Company.CompanyStatus.ACTIVE);
     }
 }

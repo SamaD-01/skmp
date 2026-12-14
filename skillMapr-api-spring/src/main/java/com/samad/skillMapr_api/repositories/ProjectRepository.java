@@ -1,5 +1,6 @@
 package com.samad.skillMapr_api.repositories;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -24,4 +25,9 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
     long countByCompanyId(Long companyId);
 
     boolean existsByRequiredSkillsId(Long skillId);
+
+    @EntityGraph(attributePaths = {"company", "requiredSkills"})
+    List<Project> findByCompanyIdAndStatusOrderByNameAsc(Long companyId, Project.Status status);
+
+    long countByCompanyIdAndStatus(Long companyId, Project.Status status);
 }

@@ -55,10 +55,15 @@ public class Company {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
-    @OneToMany(mappedBy = "company", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    /** Set when the company is archived (companies are never hard-deleted). */
+    @Column(name = "archived_at")
+    private LocalDateTime archivedAt;
+
+    // No cascade: companies are archived, never deleted, so tenant data cannot be wiped by accident.
+    @OneToMany(mappedBy = "company", fetch = FetchType.LAZY)
     private List<User> employees;
 
-    @OneToMany(mappedBy = "company", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "company", fetch = FetchType.LAZY)
     private List<Project> projects;
 
     @PrePersist
@@ -77,6 +82,6 @@ public class Company {
     }
 
     public enum CompanyStatus {
-        ACTIVE, INACTIVE
+        ACTIVE, INACTIVE, ARCHIVED
     }
 }

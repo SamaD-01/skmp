@@ -1,5 +1,6 @@
 package com.samad.skillMapr_api.controllers.api;
 
+import com.samad.skillMapr_api.dto.Experience.ReviewRequest;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
@@ -21,7 +22,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 @PreAuthorize("hasAnyRole('COMPANY_ADMIN','USER')")
 @SecurityRequirement(name = "Bearer Authentication")
-@Tag(name = "Experiences", description = "Experiences per skill")
+@Tag(name = "Skill declarations", description = "Self-declared skills and their validation")
 public class ExperienceController {
 
     private final ExperienceService experienceService;
@@ -29,6 +30,30 @@ public class ExperienceController {
     @GetMapping
     public ResponseEntity<List<ExperienceResponse>> getAll() {
         return ResponseEntity.ok(experienceService.list());
+    }
+
+    @GetMapping("/mine")
+    public ResponseEntity<List<ExperienceResponse>> mine() {
+        return ResponseEntity.ok(experienceService.mine());
+    }
+
+    @GetMapping("/pending")
+    @PreAuthorize("hasRole('COMPANY_ADMIN')")
+    public ResponseEntity<List<ExperienceResponse>> pending() {
+        return ResponseEntity.ok(experienceService.pending());
+    }
+
+    @PostMapping("/{id}/approve")
+    @PreAuthorize("hasRole('COMPANY_ADMIN')")
+    public ResponseEntity<ExperienceResponse> approve(@PathVariable Long id) {
+        return ResponseEntity.ok(experienceService.approve(id));
+    }
+
+    @PostMapping("/{id}/reject")
+    @PreAuthorize("hasRole('COMPANY_ADMIN')")
+    public ResponseEntity<ExperienceResponse> reject(@PathVariable Long id,
+                                                     @Valid @RequestBody(required = false) ReviewRequest request) {
+        return ResponseEntity.ok(experienceService.reject(id, request == null ? null : request.reason()));
     }
 
     @GetMapping("/{id}")

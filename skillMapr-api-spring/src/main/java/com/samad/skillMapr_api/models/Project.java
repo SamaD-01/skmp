@@ -2,6 +2,8 @@ package com.samad.skillMapr_api.models;
 
 import jakarta.persistence.*;
 import lombok.*;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
@@ -34,6 +36,30 @@ public class Project {
         inverseJoinColumns = @JoinColumn(name = "skill_id")
     )
     private List<Skill> requiredSkills;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    @Builder.Default
+    private Status status = Status.OPEN;
+
+    @Column(name = "start_date")
+    private LocalDate startDate;
+
+    @Column(name = "end_date")
+    private LocalDate endDate;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+    }
+
+    /** OPEN projects are visible to collaborators and accept join requests. */
+    public enum Status {
+        OPEN, IN_PROGRESS, CLOSED
+    }
 
     // Relation avec les profils CR pour l'IA
     @OneToMany(mappedBy = "project", cascade = CascadeType.ALL, fetch = FetchType.LAZY)

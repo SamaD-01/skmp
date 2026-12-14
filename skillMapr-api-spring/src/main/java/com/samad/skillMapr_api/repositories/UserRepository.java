@@ -1,5 +1,6 @@
 package com.samad.skillMapr_api.repositories;
 
+import com.samad.skillMapr_api.models.Role;
 import java.util.List;
 import java.util.Optional;
 
@@ -44,4 +45,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @EntityGraph(attributePaths = "company")
     @Query("SELECT u FROM User u")
     Page<User> findAllWithCompany(Pageable pageable);
+
+    long countByCompanyIdAndRole(Long companyId, Role role);
+
+    long countByCompanyIdAndRoleAndActive(Long companyId, Role role, boolean active);
+
+    long countByRole(Role role);
+
+    @EntityGraph(attributePaths = "company")
+    List<User> findByCompanyIdAndRoleOrderByFullNameAsc(Long companyId, Role role);
 }

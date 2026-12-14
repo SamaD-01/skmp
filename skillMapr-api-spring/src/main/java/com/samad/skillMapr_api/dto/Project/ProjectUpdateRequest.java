@@ -1,5 +1,7 @@
 package com.samad.skillMapr_api.dto.Project;
 
+import java.time.LocalDate;
+import com.samad.skillMapr_api.models.Project;
 import java.util.List;
 
 import jakarta.validation.constraints.Size;
@@ -14,4 +16,11 @@ public class ProjectUpdateRequest {
     private String description;
 
     private List<Long> requiredSkillIds;
+
+    /** Null fields are left unchanged. */
+    private Project.Status status;
+
+    private LocalDate startDate;
+
+    private LocalDate endDate;
 }

@@ -66,7 +66,7 @@ class TenantResourceIsolationTest extends AbstractIntegrationTest {
                 "user", Map.of("id", userB1.getId()), "userId", userB1.getId());
         mvc.perform(postAs(userA1, body, "/api/experiences")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.userId").value(userA1.getId()));
-        assertThat(experiences.findByUserId(userB1.getId())).hasSize(1);
+        assertThat(experiences.findByUserIdOrderBySkillNameAsc(userB1.getId())).hasSize(1);
     }
 
     @Test

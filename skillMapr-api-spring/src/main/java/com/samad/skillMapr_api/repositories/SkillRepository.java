@@ -14,6 +14,6 @@ public interface SkillRepository extends JpaRepository<Skill, Long> {
     Optional<Skill> findByName(String name);
     boolean existsByNameIgnoreCase(String name);
 
-    @Query("SELECT COUNT(us) > 0 FROM UserSkill us WHERE us.skill.id = :skillId")
-    boolean isUsedByUserSkill(@Param("skillId") Long skillId);
+    @Query("SELECT COUNT(lp) > 0 FROM LearningPath lp WHERE lp.targetSkill.id = :skillId")
+    boolean isLearningTarget(@Param("skillId") Long skillId);
 }

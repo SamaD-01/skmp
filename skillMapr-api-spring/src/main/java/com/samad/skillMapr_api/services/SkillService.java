@@ -52,7 +52,7 @@ public class SkillService {
     public void delete(Long id) {
         Skill skill = skillRepository.findById(id).orElseThrow(() -> ApiException.notFound("Skill"));
         if (experienceRepository.existsBySkillId(id) || projectRepository.existsByRequiredSkillsId(id)
-                || skillRepository.isUsedByUserSkill(id)) {
+                || skillRepository.isLearningTarget(id)) {
             throw ApiException.conflict("Skill is in use and cannot be deleted");
         }
         skillRepository.delete(skill);

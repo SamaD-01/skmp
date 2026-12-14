@@ -1,5 +1,6 @@
 package com.samad.skillMapr_api.controllers.api;
 
+import com.samad.skillMapr_api.dto.User.UserResponse;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
@@ -42,9 +43,22 @@ public class CompanyController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteCompany(@PathVariable Long id) {
-        companyService.deleteCompany(id);
+    @Operation(summary = "Archive a company (data kept, all its accounts blocked, restorable)")
+    public ResponseEntity<Void> archiveCompany(@PathVariable Long id) {
+        companyService.archiveCompany(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/restore")
+    @Operation(summary = "Restore an archived company to active")
+    public ResponseEntity<CompanyResponse> restoreCompany(@PathVariable Long id) {
+        return ResponseEntity.ok(companyService.restoreCompany(id));
+    }
+
+    @GetMapping("/{id}/admins")
+    @Operation(summary = "List the company's administrator accounts")
+    public ResponseEntity<List<UserResponse>> listAdmins(@PathVariable Long id) {
+        return ResponseEntity.ok(companyService.listAdmins(id));
     }
 
     @GetMapping
@@ -52,8 +66,9 @@ public class CompanyController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "name") String sortBy,
-            @RequestParam(defaultValue = "asc") String sortDir) {
-        return ResponseEntity.ok(companyService.list(page, size, sortBy, sortDir));
+            @RequestParam(defaultValue = "asc") String sortDir,
+            @RequestParam(required = false) String status) {
+        return ResponseEntity.ok(companyService.list(page, size, sortBy, sortDir, status));
     }
 
     @GetMapping("/{id}")

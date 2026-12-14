@@ -55,7 +55,7 @@ public abstract class AbstractIntegrationTest {
 
     @BeforeEach
     void resetAndSeed() {
-        jdbc.execute("TRUNCATE cr_profiles, project_required_skills, projects, experiences, user_skills, users, skills, companies RESTART IDENTITY CASCADE");
+        jdbc.execute("TRUNCATE learning_step_completions, learning_assignments, learning_steps, learning_paths, project_assignments, project_requests, cr_profiles, project_required_skills, projects, experiences, users, skills, companies RESTART IDENTITY CASCADE");
         javaSkill = skills.save(Skill.builder().name("Java").category("Language").build());
         sqlSkill = skills.save(Skill.builder().name("SQL").category("Language").build());
         superAdmin = user("Super Admin", "root@platform.test", Role.SUPER_ADMIN, null);
@@ -99,5 +99,16 @@ public abstract class AbstractIntegrationTest {
     }
     protected MockHttpServletRequestBuilder patchAs(User u, Object body, String url, Object... vars) throws Exception {
         return jsonBody(as(u, patch(url, vars)), body);
+    }
+
+    /** Reads a numeric field from a JSON response. */
+    protected long idFrom(org.springframework.test.web.servlet.MvcResult result, String field) throws Exception {
+        return json.readTree(result.getResponse().getContentAsString()).get(field).asLong();
+    }
+
+    protected String login(String email) throws Exception {
+        var res = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(java.util.Map.of("email", email, "password", PASSWORD)))).andReturn();
+        return res.getResponse().getStatus() + "";
     }
 }

@@ -1,5 +1,8 @@
 package com.samad.skillMapr_api.controllers.api;
 
+import io.swagger.v3.oas.annotations.Operation;
+import com.samad.skillMapr_api.services.StaffingService;
+import com.samad.skillMapr_api.dto.Staffing.*;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
@@ -26,6 +29,7 @@ import lombok.RequiredArgsConstructor;
 public class ProjectController {
 
     private final ProjectService projectService;
+    private final StaffingService staffingService;
 
     @PostMapping
     public ResponseEntity<ProjectResponse> createProject(@Valid @RequestBody ProjectCreateRequest request) {
@@ -71,5 +75,48 @@ public class ProjectController {
     @DeleteMapping("/{id}/skills/{skillId}")
     public ResponseEntity<ProjectResponse> removeRequiredSkill(@PathVariable Long id, @PathVariable Long skillId) {
         return ResponseEntity.ok(projectService.removeRequiredSkill(id, skillId));
+    }
+
+    // ---- staffing: join requests and assignments ----
+
+    @GetMapping("/requests")
+    @Operation(summary = "Join requests of the company (default: PENDING, oldest first)")
+    public ResponseEntity<List<ProjectRequestResponse>> companyRequests(@RequestParam(required = false) String status) {
+        return ResponseEntity.ok(staffingService.companyRequests(status));
+    }
+
+    @PostMapping("/requests/{requestId}/approve")
+    @Operation(summary = "Approve a pending join request (creates the assignment)")
+    public ResponseEntity<ProjectRequestResponse> approve(@PathVariable Long requestId,
+                                                          @Valid @RequestBody(required = false) DecisionRequest body) {
+        return ResponseEntity.ok(staffingService.approve(requestId, body == null ? null : body.reason()));
+    }
+
+    @PostMapping("/requests/{requestId}/reject")
+    public ResponseEntity<ProjectRequestResponse> reject(@PathVariable Long requestId,
+                                                         @Valid @RequestBody(required = false) DecisionRequest body) {
+        return ResponseEntity.ok(staffingService.reject(requestId, body == null ? null : body.reason()));
+    }
+
+    @GetMapping("/{id}/requests")
+    public ResponseEntity<List<ProjectRequestResponse>> projectRequests(@PathVariable Long id) {
+        return ResponseEntity.ok(staffingService.projectRequests(id));
+    }
+
+    @GetMapping("/{id}/assignments")
+    public ResponseEntity<List<ProjectAssignmentResponse>> assignments(@PathVariable Long id) {
+        return ResponseEntity.ok(staffingService.assignments(id));
+    }
+
+    @PostMapping("/{id}/assignments")
+    @Operation(summary = "Assign a company member directly")
+    public ResponseEntity<ProjectAssignmentResponse> assign(@PathVariable Long id, @Valid @RequestBody AssignRequest body) {
+        return ResponseEntity.ok(staffingService.assign(id, body.userId()));
+    }
+
+    @DeleteMapping("/{id}/assignments/{userId}")
+    public ResponseEntity<Void> unassign(@PathVariable Long id, @PathVariable Long userId) {
+        staffingService.unassign(id, userId);
+        return ResponseEntity.noContent().build();
     }
 }

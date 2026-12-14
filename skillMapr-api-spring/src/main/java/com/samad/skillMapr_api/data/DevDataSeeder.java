@@ -1,5 +1,9 @@
 package com.samad.skillMapr_api.data;
 
+import com.samad.skillMapr_api.models.*;
+import com.samad.skillMapr_api.repositories.*;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -40,6 +44,9 @@ public class DevDataSeeder implements CommandLineRunner {
     private final SkillRepository skillRepository;
     private final ExperienceRepository experienceRepository;
     private final UserService userService;
+    private final ProjectRepository projectRepository;
+    private final LearningPathRepository learningPathRepository;
+    private final LearningAssignmentRepository learningAssignmentRepository;
 
     @Value("${app.seed.password:}")
     private String seedPassword;
@@ -81,6 +88,25 @@ public class DevDataSeeder implements CommandLineRunner {
                     .level(Experience.Level.ADVANCED).user(collaborator).skill(skills.get(0)).build(),
             Experience.builder().description("Spring Boot developer").yearsOfExperience(3)
                     .level(Experience.Level.INTERMEDIATE).user(collaborator).skill(skills.get(1)).build()));
+        userRepository.save(account("Second Collaborator", "user2@skillmapr.com", Role.USER, techCorp));
+
+        projectRepository.saveAll(List.of(
+            Project.builder().name("Customer Portal").description("New self-service portal for customers.")
+                    .company(techCorp).status(Project.Status.OPEN).startDate(LocalDate.now().plusWeeks(2))
+                    .requiredSkills(new ArrayList<>(List.of(skills.get(0), skills.get(2)))).build(),
+            Project.builder().name("Data Warehouse Migration").description("Move reporting to PostgreSQL.")
+                    .company(techCorp).status(Project.Status.IN_PROGRESS)
+                    .requiredSkills(new ArrayList<>(List.of(skills.get(3)))).build()));
+
+        LearningPath path = LearningPath.builder().company(techCorp).title("Spring Boot fundamentals")
+                .description("From first endpoint to tested service.").targetSkill(skills.get(1)).build();
+        path.getSteps().add(LearningStep.builder().path(path).position(0).title("Spring Boot reference: getting started")
+                .url("https://docs.spring.io/spring-boot/index.html").build());
+        path.getSteps().add(LearningStep.builder().path(path).position(1).title("Build a REST endpoint").build());
+        path.getSteps().add(LearningStep.builder().path(path).position(2).title("Write an integration test").build());
+        learningPathRepository.save(path);
+        learningAssignmentRepository.save(LearningAssignment.builder().path(path).user(collaborator)
+                .dueDate(LocalDate.now().plusWeeks(3)).build());
         log.info("Dev demo data seeded");
     }
 

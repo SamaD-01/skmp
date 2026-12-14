@@ -96,6 +96,9 @@ public class UserService {
                 }
                 company = companyRepository.findById(req.getCompanyId())
                         .orElseThrow(() -> ApiException.notFound("Company"));
+                if (company.getStatus() == Company.CompanyStatus.ARCHIVED) {
+                    throw ApiException.conflict("Cannot add accounts to an archived company");
+                }
             }
         } else {
             // Company Admin: collaborators only, always in their own company.

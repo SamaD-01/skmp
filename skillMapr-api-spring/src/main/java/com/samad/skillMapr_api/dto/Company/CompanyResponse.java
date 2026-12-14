@@ -22,6 +22,7 @@ public class CompanyResponse {
     private String status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private LocalDateTime archivedAt;
 
     public static CompanyResponse fromEntity(Company company) {
         return CompanyResponse.builder()
@@ -37,6 +38,7 @@ public class CompanyResponse {
             .status(company.getStatus().name().toLowerCase())
             .createdAt(company.getCreatedAt())
             .updatedAt(company.getUpdatedAt())
+            .archivedAt(company.getArchivedAt())
             .build();
     }
 }

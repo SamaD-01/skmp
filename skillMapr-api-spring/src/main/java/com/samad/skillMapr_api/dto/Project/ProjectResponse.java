@@ -1,5 +1,7 @@
 package com.samad.skillMapr_api.dto.Project;
 
+import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -22,6 +24,10 @@ public class ProjectResponse {
     private Long companyId;
     private String companyName;
     private List<SkillResponse> requiredSkills;
+    private String status;
+    private LocalDate startDate;
+    private LocalDate endDate;
+    private LocalDateTime createdAt;
 
     public static ProjectResponse fromEntity(Project project) {
         List<SkillResponse> skillResponses = null;
@@ -38,6 +44,10 @@ public class ProjectResponse {
                 .companyId(project.getCompany().getId())
                 .companyName(project.getCompany().getName())
                 .requiredSkills(skillResponses)
+                .status(project.getStatus().name())
+                .startDate(project.getStartDate())
+                .endDate(project.getEndDate())
+                .createdAt(project.getCreatedAt())
                 .build();
     }
 }
