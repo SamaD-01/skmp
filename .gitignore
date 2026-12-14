@@ -1,0 +1,8 @@
+node_modules/
+target/
+dist/
+.angular/
+.env
+*.env.local
+uploads/
+.DS_Store
