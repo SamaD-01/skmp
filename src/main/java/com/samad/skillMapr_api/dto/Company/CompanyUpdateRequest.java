@@ -2,9 +2,11 @@ package com.samad.skillMapr_api.dto.Company;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
+/** Company (tenant) details. Credentials belong to individual users, not to the company. */
 @Data
 public class CompanyUpdateRequest {
     @NotBlank(message = "Company name is required")
@@ -15,18 +17,13 @@ public class CompanyUpdateRequest {
     @Email(message = "Please provide a valid email")
     private String email;
 
-    @NotBlank(message = "Login email is required")
-    @Email(message = "Please provide a valid login email")
-    private String loginEmail;
+    @Size(max = 50) private String phone;
+    @Size(max = 500) private String address;
+    @Size(max = 255) private String website;
+    @Size(max = 1000) private String description;
+    @Size(max = 500) private String logo;
+    @Size(max = 255) private String contactPerson;
 
-    @Size(min = 8, message = "Password must be at least 8 characters")
-    private String password; // Optional for updates
-
-    private String phone;
-    private String address;
-    private String website;
-    private String description;
-    private String logo;
-    private String contactPerson;
+    @Pattern(regexp = "active|inactive", message = "Status must be either 'active' or 'inactive'")
     private String status;
 }

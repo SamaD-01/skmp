@@ -5,7 +5,8 @@ import lombok.*;
 
 @Entity
 @Table(name = "experiences")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder

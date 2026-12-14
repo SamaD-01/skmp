@@ -27,12 +27,6 @@ public class AuthResponse {
     @Schema(description = "Token de rafraîchissement")
     private String refreshToken;
 
-    public AuthResponse(String token) {
-        this.token = token;
-        this.message = "Succès";
-        this.success = true;
-    }
-    
     @Data
     @NoArgsConstructor
     @AllArgsConstructor
@@ -45,5 +39,18 @@ public class AuthResponse {
         private String company;
         private String avatar;
         private String domain; // Pour corp users
+        private String companyId;
+
+        public static UserInfo from(com.samad.skillMapr_api.models.User user) {
+            var company = user.getCompany();
+            return UserInfo.builder()
+                    .id(user.getId().toString())
+                    .email(user.getEmail())
+                    .name(user.getFullName())
+                    .role(user.getRole().name())
+                    .company(company != null ? company.getName() : null)
+                    .companyId(company != null ? company.getId().toString() : null)
+                    .build();
+        }
     }
 }

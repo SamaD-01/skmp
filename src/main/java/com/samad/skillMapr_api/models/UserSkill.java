@@ -4,8 +4,10 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "user_skills")
-@Data
+@Table(name = "user_skills",
+       uniqueConstraints = @UniqueConstraint(name = "uk_user_skills_user_skill", columnNames = {"user_id", "skill_id"}))
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
@@ -25,10 +27,4 @@ public class UserSkill {
     @Column(nullable = false)
     @Builder.Default
     private Boolean certified = false;
-
-    // Index composite pour éviter les doublons
-    @Table(uniqueConstraints = {
-        @UniqueConstraint(columnNames = {"user_id", "skill_id"})
-    })
-    public static class UserSkillConstraints {}
 }

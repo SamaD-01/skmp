@@ -13,7 +13,6 @@ public class CompanyResponse {
     private String id;
     private String name;
     private String email;
-    private String loginEmail;
     private String phone;
     private String address;
     private String website;
@@ -29,7 +28,6 @@ public class CompanyResponse {
             .id(company.getId().toString())
             .name(company.getName())
             .email(company.getEmail())
-            .loginEmail(company.getLoginEmail())
             .phone(company.getPhone())
             .address(company.getAddress())
             .website(company.getWebsite())

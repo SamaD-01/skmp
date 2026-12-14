@@ -5,27 +5,43 @@ import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
 import com.samad.skillMapr_api.models.User;
-import com.samad.skillMapr_api.models.Company;
 
 public interface UserRepository extends JpaRepository<User, Long> {
+
+    /** Emails are stored lower-cased; callers must normalize. */
     Optional<User> findByEmail(String email);
-    
-    // Company-scoped user queries
-    List<User> findByCompany(Company company);
-    List<User> findByCompanyId(Long companyId);
-    Page<User> findByCompany(Company company, Pageable pageable);
+
+    boolean existsByEmail(String email);
+
+    @EntityGraph(attributePaths = "company")
+    @Query("SELECT u FROM User u WHERE u.id = :id")
+    Optional<User> findWithCompanyById(@Param("id") Long id);
+
+    @EntityGraph(attributePaths = "company")
+    @Query("SELECT u FROM User u WHERE u.email = :email")
+    Optional<User> findWithCompanyByEmail(@Param("email") String email);
+
+    // ---- Tenant-scoped queries: always filter by the caller's company id ----
+
+    @EntityGraph(attributePaths = "company")
+    Optional<User> findByIdAndCompanyId(Long id, Long companyId);
+
+    @EntityGraph(attributePaths = "company")
     Page<User> findByCompanyId(Long companyId, Pageable pageable);
-    
-    // Search users by company
+
+    @EntityGraph(attributePaths = "company")
     @Query("SELECT u FROM User u WHERE u.company.id = :companyId AND " +
            "(LOWER(u.fullName) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
            "LOWER(u.email) LIKE LOWER(CONCAT('%', :search, '%')))")
     List<User> findByCompanyIdAndSearch(@Param("companyId") Long companyId, @Param("search") String search);
-    
-    // Check if user belongs to company
-    boolean existsByIdAndCompanyId(Long userId, Long companyId);
+
+    @EntityGraph(attributePaths = "company")
+    @Query("SELECT u FROM User u")
+    Page<User> findAllWithCompany(Pageable pageable);
 }

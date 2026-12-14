@@ -1,106 +1,62 @@
 package com.samad.skillMapr_api.auth;
 
-import com.samad.skillMapr_api.models.Role;
-import com.samad.skillMapr_api.models.User;
-import com.samad.skillMapr_api.repositories.UserRepository;
-import com.samad.skillMapr_api.config.JwtUtils;
-import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.samad.skillMapr_api.config.JwtUtils;
+import com.samad.skillMapr_api.exceptions.ApiException;
+import com.samad.skillMapr_api.models.User;
+import com.samad.skillMapr_api.repositories.UserRepository;
+import com.samad.skillMapr_api.services.AccountStatusPolicy;
+
+import lombok.RequiredArgsConstructor;
+
+/** Individual-account authentication for every role (super admin, company admin, collaborator). */
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class AuthService {
+    private static final String BAD_CREDENTIALS = "Email ou mot de passe incorrect";
+
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtils jwtUtils;
-
-    @Transactional
-    public AuthResponse register(RegisterRequest request) {
-        // Vérifier si l'email existe déjà
-        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
-            throw new EmailAlreadyExistsException("Email déjà utilisé");
-        }
-
-        // Combiner firstName et lastName pour fullName
-        String fullName = request.getFirstName() + " " + request.getLastName();
-
-        var user = User.builder()
-                .fullName(fullName)
-                .email(request.getEmail())
-                .password(passwordEncoder.encode(request.getPassword()))
-                .role(Role.USER)
-                .isActive(true)
-                .provider("local")
-                .build();
-
-        userRepository.save(user);
-
-        String token = jwtUtils.generateToken(user);
-        String refreshToken = jwtUtils.generateRefreshToken(user);
-        
-        return AuthResponse.builder()
-                .token(token)
-                .refreshToken(refreshToken)
-                .user(buildUserInfo(user))
-                .message("Inscription réussie")
-                .success(true)
-                .build();
-    }
+    private final AccountStatusPolicy accountStatusPolicy;
 
     public AuthResponse login(LoginRequest request) {
-        var user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new InvalidCredentialsException("Email ou mot de passe incorrect"));
-
-        if (!user.isActive()) {
-            throw new AccountDisabledException("Compte désactivé");
+        User user = userRepository.findWithCompanyByEmail(normalizeEmail(request.getEmail()))
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, BAD_CREDENTIALS));
+        // Password is checked before status so account state is not disclosed to someone without it.
+        if (user.getPassword() == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, BAD_CREDENTIALS);
         }
-
-        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            throw new InvalidCredentialsException("Email ou mot de passe incorrect");
+        if (!accountStatusPolicy.canAuthenticate(user)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Compte ou entreprise désactivé");
         }
+        return tokensFor(user, "Connexion réussie");
+    }
 
-        String token = jwtUtils.generateToken(user);
-        String refreshToken = jwtUtils.generateRefreshToken(user);
-        
+    public AuthResponse refreshToken(String refreshToken) {
+        User user = jwtUtils.verify(refreshToken, JwtUtils.REFRESH)
+                .flatMap(userRepository::findWithCompanyById)
+                .filter(accountStatusPolicy::canAuthenticate)
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Token invalide ou expiré"));
+        return tokensFor(user, "Token rafraîchi");
+    }
+
+    public AuthResponse tokensFor(User user, String message) {
         return AuthResponse.builder()
-                .token(token)
-                .refreshToken(refreshToken)
-                .user(buildUserInfo(user))
-                .message("Connexion réussie")
+                .token(jwtUtils.generateToken(user))
+                .refreshToken(jwtUtils.generateRefreshToken(user))
+                .user(AuthResponse.UserInfo.from(user))
+                .message(message)
                 .success(true)
                 .build();
     }
 
-    public AuthResponse refreshToken(String token) {
-        String email = jwtUtils.extractUsername(token);
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new InvalidCredentialsException("Token invalide"));
-
-        if (!jwtUtils.isTokenValid(token, user)) {
-            throw new InvalidCredentialsException("Token expiré");
-        }
-
-        String newToken = jwtUtils.generateToken(user);
-        String newRefreshToken = jwtUtils.generateRefreshToken(user);
-        
-        return AuthResponse.builder()
-                .token(newToken)
-                .refreshToken(newRefreshToken)
-                .user(buildUserInfo(user))
-                .message("Token rafraîchi")
-                .success(true)
-                .build();
-    }
-    
-    private AuthResponse.UserInfo buildUserInfo(User user) {
-        return AuthResponse.UserInfo.builder()
-                .id(user.getId().toString())
-                .email(user.getEmail())
-                .name(user.getFullName())
-                .role(user.getRole().name())
-                .company(user.getCompany() != null ? user.getCompany().getName() : null)
-                .build();
+    public static String normalizeEmail(String email) {
+        return email == null ? null : email.trim().toLowerCase();
     }
 }

@@ -6,7 +6,8 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "cr_profiles")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
@@ -42,12 +43,4 @@ public class CRProfile {
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
-
-    // Index composite pour optimiser les requêtes
-    @Table(indexes = {
-        @Index(name = "idx_user_project", columnList = "user_id, project_id"),
-        @Index(name = "idx_project", columnList = "project_id"),
-        @Index(name = "idx_user", columnList = "user_id")
-    })
-    public static class CRProfileIndexes {}
 }

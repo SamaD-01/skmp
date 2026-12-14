@@ -1,4 +1,4 @@
-package com.samad.skillMapr_api.dto.Company;
+package com.samad.skillMapr_api.dto.User;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
