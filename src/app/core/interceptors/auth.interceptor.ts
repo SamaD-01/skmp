@@ -4,50 +4,33 @@ import { Observable, throwError } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
 import { AuthService } from '../services/auth.service';
 
+/**
+ * Adds the access token and, on a 401, tries one token refresh and retries the request.
+ * Auth endpoints themselves are never retried (prevents refresh loops).
+ */
 export const authInterceptor: HttpInterceptorFn = (
   req: HttpRequest<unknown>,
   next: HttpHandlerFn
 ): Observable<any> => {
   const authService = inject(AuthService);
   const token = authService.getToken();
-  
-  console.log('AuthInterceptor: Request URL:', req.url);
-  console.log('AuthInterceptor: Token found:', !!token);
-  
-  if (token) {
-    req = req.clone({
-      setHeaders: {
-        Authorization: `Bearer ${token}`
-      }
-    });
-    console.log('AuthInterceptor: Added Authorization header');
-  } else {
-    console.log('AuthInterceptor: No token found, proceeding without Authorization header');
-  }
+  const isAuthEndpoint = req.url.includes('/api/auth/');
 
-  return next(req).pipe(
+  const withToken = (r: HttpRequest<unknown>, t: string | null) =>
+    t && !isAuthEndpoint ? r.clone({ setHeaders: { Authorization: `Bearer ${t}` } }) : r;
+
+  return next(withToken(req, token)).pipe(
     catchError((error: HttpErrorResponse) => {
-      console.log('AuthInterceptor: Error occurred:', error.status, error.message);
-      if (error.status === 401 && token) {
-        console.log('AuthInterceptor: Attempting token refresh...');
-        return authService.refreshToken().pipe(
-          switchMap(() => {
-            const newToken = authService.getToken();
-            const newReq = req.clone({
-              setHeaders: {
-                Authorization: `Bearer ${newToken}`
-              }
-            });
-            return next(newReq);
-          }),
-          catchError(() => {
-            console.log('AuthInterceptor: Token refresh failed, logging out');
-            authService.logout();
-            return throwError(() => error);
-          })
-        );
+      if (error.status !== 401 || !token || isAuthEndpoint) {
+        return throwError(() => error);
       }
-      return throwError(() => error);
+      return authService.refreshToken().pipe(
+        switchMap(() => next(withToken(req, authService.getToken()))),
+        catchError(() => {
+          authService.logout();
+          return throwError(() => error);
+        })
+      );
     })
   );
 };

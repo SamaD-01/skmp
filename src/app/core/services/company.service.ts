@@ -9,7 +9,6 @@ export interface Company {
   id?: string;
   name: string;
   email: string;
-  loginEmail: string;
   phone?: string;
   address?: string;
   website?: string;
@@ -19,15 +18,11 @@ export interface Company {
   status: 'active' | 'inactive';
   createdAt?: Date;
   updatedAt?: Date;
-  // Password only for create/update operations
-  password?: string;
 }
 
 export interface CompanyCreateRequest {
   name: string;
   email: string;
-  loginEmail: string;
-  password: string;
   phone?: string;
   address?: string;
   website?: string;
@@ -35,13 +30,15 @@ export interface CompanyCreateRequest {
   logo?: string;
   contactPerson?: string;
   status: 'active' | 'inactive';
+  // First Company Administrator (individual account)
+  adminFullName: string;
+  adminEmail: string;
+  adminPassword: string;
 }
 
 export interface CompanyUpdateRequest {
   name: string;
   email: string;
-  loginEmail: string;
-  password?: string; // Optional for updates
   phone?: string;
   address?: string;
   website?: string;
@@ -63,10 +60,8 @@ export class CompanyService {
 
   // Simple method to get all companies without pagination
   getAllCompanies(): Observable<Company[]> {
-    console.log('CompanyService: Making request to:', this.API_URL);
     return this.http.get<Company[]>(this.API_URL).pipe(
       tap(companies => {
-        console.log('CompanyService: Companies loaded successfully:', companies);
         this.companiesSubject.next(companies);
       }),
       catchError(this.handleError)
@@ -124,13 +119,6 @@ export class CompanyService {
   updateCompanyStatus(id: string, status: 'active' | 'inactive'): Observable<Company> {
     return this.http.patch<Company>(`${this.API_URL}/${id}/status`, { status }).pipe(
       tap(() => this.refreshCompanies()),
-      catchError(this.handleError)
-    );
-  }
-
-  // Reset company password
-  resetCompanyPassword(id: string, password: string): Observable<void> {
-    return this.http.patch<void>(`${this.API_URL}/${id}/reset-password`, { password }).pipe(
       catchError(this.handleError)
     );
   }

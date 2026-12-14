@@ -25,6 +25,7 @@ export class Dashboard implements OnInit {
   activeCompanies = 0;
   inactiveCompanies = 0;
   recentCompanies = 0;
+  growthPercentage = 0;
 
   constructor(
     private companyService: CompanyService,
@@ -74,6 +75,12 @@ export class Dashboard implements OnInit {
     this.recentCompanies = this.companies.filter(c => 
       c.createdAt && new Date(c.createdAt) > thirtyDaysAgo
     ).length;
+
+    // Growth over the last 30 days relative to the companies that existed before.
+    const previous = this.totalCompanies - this.recentCompanies;
+    this.growthPercentage = previous > 0
+      ? Math.round((this.recentCompanies / previous) * 100)
+      : (this.recentCompanies > 0 ? 100 : 0);
   }
 
   // Navigation methods
@@ -151,23 +158,7 @@ export class Dashboard implements OnInit {
   }
 
   getGrowthPercentage(): number {
-    // Calculate growth percentage (mock calculation)
-    // In a real app, you'd compare with previous period
-    return Math.round(Math.random() * 20 + 5); // Mock: 5-25% growth
-  }
-
-  getChartData() {
-    // Mock chart data for the last 7 days
-    const dates = [];
-    const data = [];
-    
-    for (let i = 6; i >= 0; i--) {
-      const date = new Date();
-      date.setDate(date.getDate() - i);
-      dates.push(date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
-      data.push(Math.floor(Math.random() * 10) + 1);
-    }
-    
-    return { dates, data };
+    // Must be stable between change-detection passes (no random values in templates).
+    return this.growthPercentage;
   }
 }

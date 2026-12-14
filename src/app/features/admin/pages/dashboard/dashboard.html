@@ -221,25 +221,20 @@
             </div>
           </div>
 
-          <!-- Login Information -->
+          <!-- Access -->
           <div class="space-y-6">
-            <h3 class="text-xl font-semibold text-white border-b border-gray-700 pb-3">Login Information</h3>
-            
+            <h3 class="text-xl font-semibold text-white border-b border-gray-700 pb-3">Access</h3>
+
             <div class="space-y-4">
               <div>
-                <label class="block text-sm font-medium text-gray-400 mb-1">Login Email</label>
-                <p class="text-white">{{ selectedCompany.loginEmail }}</p>
+                <label class="block text-sm font-medium text-gray-400 mb-1">Contact Person</label>
+                <p class="text-white">{{ selectedCompany.contactPerson || '—' }}</p>
               </div>
 
               <div class="bg-gray-800 rounded-lg p-4 border border-gray-600">
-                <div class="flex items-center gap-3 mb-3">
-                  <svg class="w-5 h-5 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-                  </svg>
-                  <h4 class="text-yellow-400 font-medium">Security Notice</h4>
-                </div>
                 <p class="text-gray-300 text-sm">
-                  Password information is encrypted and cannot be displayed. Use the edit function to reset the password if needed.
+                  Company administrators and collaborators sign in with their own individual accounts.
+                  The company itself has no login.
                 </p>
               </div>
 

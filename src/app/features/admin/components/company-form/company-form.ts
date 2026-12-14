@@ -39,7 +39,9 @@ export class CompanyFormComponent implements OnInit {
     return this.fb.group({
       name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
       email: ['', [Validators.required, Validators.email]],
-      loginEmail: ['', [Validators.required, Validators.email]],
+      // First Company Administrator (individual account) - create mode only
+      adminFullName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(255)]],
+      adminEmail: ['', [Validators.required, Validators.email]],
       phone: [''],
       address: ['', [Validators.maxLength(500)]],
       website: [''],
@@ -47,33 +49,24 @@ export class CompanyFormComponent implements OnInit {
       logo: [''],
       contactPerson: [''],
       status: ['active', Validators.required],
-      password: ['', this.isEdit ? [] : [Validators.required, Validators.minLength(8)]],
-      confirmPassword: ['', this.isEdit ? [] : [Validators.required]]
+      adminPassword: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(100)]],
+      confirmPassword: ['', [Validators.required]]
     }, { validators: this.passwordMatchValidator });
   }
 
   private updateValidatorsForEdit(): void {
-    // Remove required validators for password fields in edit mode
-    const passwordControl = this.companyForm.get('password');
-    const confirmPasswordControl = this.companyForm.get('confirmPassword');
-    
-    if (passwordControl) {
-      passwordControl.setValidators([Validators.minLength(8)]);
-      passwordControl.updateValueAndValidity();
+    // Credentials belong to individual users, not to the company: no admin fields when editing.
+    for (const name of ['adminFullName', 'adminEmail', 'adminPassword', 'confirmPassword']) {
+      this.companyForm.removeControl(name);
     }
-    
-    if (confirmPasswordControl) {
-      confirmPasswordControl.setValidators([]);
-      confirmPasswordControl.updateValueAndValidity();
-    }
+    this.companyForm.clearValidators();
+    this.companyForm.updateValueAndValidity();
   }
 
   private passwordMatchValidator = (form: FormGroup) => {
-    const password = form.get('password');
+    const password = form.get('adminPassword');
     const confirmPassword = form.get('confirmPassword');
-    
-    // Skip validation if in edit mode and password is empty
-    if (this.isEdit && (!password?.value || password.value.trim() === '')) {
+    if (!password || !confirmPassword) {
       return null;
     }
     
@@ -90,7 +83,6 @@ export class CompanyFormComponent implements OnInit {
       this.companyForm.patchValue({
         name: this.company.name,
         email: this.company.email,
-        loginEmail: this.company.loginEmail,
         phone: this.company.phone || '',
         address: this.company.address || '',
         website: this.company.website || '',
@@ -111,11 +103,6 @@ export class CompanyFormComponent implements OnInit {
       
       // Remove confirmPassword before sending
       delete formData.confirmPassword;
-      
-      // If editing and password is empty, remove it
-      if (this.isEdit && (!formData.password || formData.password.trim() === '')) {
-        delete formData.password;
-      }
 
       const operation = this.isEdit && this.company?.id
         ? this.companyService.updateCompany(this.company.id, formData as CompanyUpdateRequest)
@@ -188,7 +175,8 @@ export class CompanyFormComponent implements OnInit {
     const displayNames: { [key: string]: string } = {
       name: 'Company Name',
       email: 'Email',
-      loginEmail: 'Login Email',
+      adminFullName: 'Administrator name',
+      adminEmail: 'Administrator email',
       phone: 'Phone',
       address: 'Address',
       website: 'Website',
@@ -196,7 +184,7 @@ export class CompanyFormComponent implements OnInit {
       logo: 'Logo URL',
       contactPerson: 'Contact Person',
       status: 'Status',
-      password: 'Password',
+      adminPassword: 'Administrator password',
       confirmPassword: 'Confirm Password'
     };
     return displayNames[fieldName] || fieldName;

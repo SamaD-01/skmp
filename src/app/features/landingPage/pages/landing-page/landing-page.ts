@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit } from '@angular/core';
-import { RouterLink, RouterModule } from '@angular/router';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Router, RouterLink, RouterModule } from '@angular/router';
 
 @Component({
   selector: 'app-landing-page',
@@ -9,6 +9,7 @@ import { RouterLink, RouterModule } from '@angular/router';
   styleUrls: ['./landing-page.css']
 })
 export class LandingPage implements OnInit, OnDestroy {
+  private router = inject(Router);
   currentFeature = 0;
   features = [
     {
@@ -69,9 +70,11 @@ export class LandingPage implements OnInit, OnDestroy {
   ngOnDestroy() {
     if (this.featureInterval) {
       clearInterval(this.featureInterval);
+      this.featureInterval = undefined;
     }
     if (this.testimonialInterval) {
       clearInterval(this.testimonialInterval);
+      this.testimonialInterval = undefined;
     }
   }
 
@@ -117,8 +120,8 @@ export class LandingPage implements OnInit, OnDestroy {
   }
 
   onGetStarted() {
-    // Navigate to registration or login
-    console.log('Get Started clicked');
+    // Accounts are created by administrators (no public sign-up), so start at login.
+    this.router.navigate(['/auth/login']);
   }
 
   onWatchDemo() {

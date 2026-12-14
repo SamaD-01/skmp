@@ -3,7 +3,6 @@ import { LandingPage } from './features/landingPage/pages/landing-page/landing-p
 import { Login } from './features/auth/pages/login/login';
 import { Dashboard } from './features/admin/pages/dashboard/dashboard';
 import { Dashboard as CorpDashboard } from './features/corp/pages/dashboard/dashboard';
-import { Signup } from './features/auth/pages/signup/signup';
 import { Oauth2SuccessComponent } from './features/auth/components/oauth2-success/oauth2-success';
 import { AuthGuard, GuestGuard } from './core/guards/auth.guard';
 
@@ -21,8 +20,9 @@ export const routes: Routes = [
                 component: Login
             },
             {
-                path: 'register', 
-                component: Signup
+                // No public sign-up: accounts are provisioned by administrators.
+                path: 'register',
+                redirectTo: 'login'
             }
         ]
     },
@@ -34,7 +34,7 @@ export const routes: Routes = [
     },
     {
         path: 'register',
-        redirectTo: '/auth/register',
+        redirectTo: '/auth/login',
         pathMatch: 'full'
     },
     // Protected routes requiring authentication

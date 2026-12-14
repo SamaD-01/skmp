@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, BehaviorSubject, tap } from 'rxjs';
+import { Observable, BehaviorSubject, tap, throwError } from 'rxjs';
 import { Router } from '@angular/router';
 
 export interface User {
@@ -11,6 +11,7 @@ export interface User {
   name?: string;
   avatar?: string;
   company?: string;
+  companyId?: string;
 }
 
 export interface AuthResponse {
@@ -25,16 +26,6 @@ export interface LoginCredentials {
   email?: string;
   password: string;
   domain?: string;
-}
-
-export interface SignupData {
-  email: string;
-  password: string;
-  confirmPassword: string;
-  firstName: string;
-  lastName: string;
-  phone?: string;
-  acceptTerms: boolean;
 }
 
 @Injectable({
@@ -61,41 +52,27 @@ export class AuthService {
     }
   }
 
-  // Super Admin Login (same as user login for now)
+  /**
+   * Every role signs in with an individual account through the same endpoint; the role comes
+   * from the server response. The login page's role tabs only change labels.
+   */
+  login(credentials: LoginCredentials): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.API_URL}/login`, {
+      email: credentials.email,
+      password: credentials.password
+    }).pipe(tap(response => this.handleAuthSuccess(response)));
+  }
+
   loginSuperAdmin(credentials: LoginCredentials): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.API_URL}/login`, {
-      email: credentials.email,
-      password: credentials.password
-    }).pipe(tap(response => this.handleAuthSuccess(response)));
+    return this.login(credentials);
   }
 
-  // Corp Login
   loginCorp(credentials: LoginCredentials): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.API_URL}/company/login`, {
-      email: credentials.email,
-      password: credentials.password
-    }).pipe(tap(response => this.handleAuthSuccess(response)));
+    return this.login(credentials);
   }
 
-  // User Login
   loginUser(credentials: LoginCredentials): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.API_URL}/login`, {
-      email: credentials.email,
-      password: credentials.password
-    }).pipe(tap(response => this.handleAuthSuccess(response)));
-  }
-
-  // User Signup
-  signupUser(data: SignupData): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.API_URL}/register`, {
-      firstName: data.firstName,
-      lastName: data.lastName,
-      email: data.email,
-      password: data.password,
-      confirmPassword: data.confirmPassword,
-      phone: data.phone,
-      acceptTerms: data.acceptTerms
-    }).pipe(tap(response => this.handleAuthSuccess(response)));
+    return this.login(credentials);
   }
 
   // OAuth Login - These need to redirect, not make AJAX calls
@@ -129,9 +106,7 @@ export class AuthService {
 
   // Token management
   getToken(): string | null {
-    const token = localStorage.getItem('auth_token');
-    console.log('AuthService: Token retrieved:', token ? 'Token exists' : 'No token found');
-    return token;
+    return localStorage.getItem('auth_token');
   }
 
   isAuthenticated(): boolean {
@@ -154,6 +129,11 @@ export class AuthService {
   }
 
   private handleAuthSuccess(response: AuthResponse): void {
+    this.storeSession(response);
+    this.redirectAfterLogin(response.user.role);
+  }
+
+  private storeSession(response: AuthResponse): void {
     localStorage.setItem('auth_token', response.token);
     localStorage.setItem('current_user', JSON.stringify(response.user));
         
@@ -162,7 +142,6 @@ export class AuthService {
     }
         
     this.currentUserSubject.next(response.user);
-    this.redirectAfterLogin(response.user.role);
   }
 
   private redirectAfterLogin(role: string): void {
@@ -184,7 +163,11 @@ export class AuthService {
   // Refresh token
   refreshToken(): Observable<AuthResponse> {
     const refreshToken = localStorage.getItem('refresh_token');
+    if (!refreshToken) {
+      return throwError(() => new Error('No refresh token'));
+    }
+    // Store the new tokens without navigating: the original request is retried by the interceptor.
     return this.http.post<AuthResponse>(`${this.API_URL}/refresh`, { refreshToken })
-      .pipe(tap(response => this.handleAuthSuccess(response)));
+      .pipe(tap(response => this.storeSession(response)));
   }
 }

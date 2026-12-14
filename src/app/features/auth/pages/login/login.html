@@ -91,13 +91,10 @@
         </app-oauth-buttons>
     </div>
 
-    <!-- Sign Up Link (User Only) -->
-    <div *ngIf="activeRole === 'user'" class="mt-6 text-center">
-        <p class="text-gray-400">
-            Don't have an account?
-            <a routerLink="/register" class="text-purple-400 hover:text-purple-300 font-medium">
-                Sign up
-            </a>
+    <!-- No public sign-up: accounts are provisioned by administrators -->
+    <div class="mt-6 text-center">
+        <p class="text-gray-400 text-sm">
+            Don't have an account? Ask your company administrator to create one for you.
         </p>
     </div>
 </app-auth-layout>

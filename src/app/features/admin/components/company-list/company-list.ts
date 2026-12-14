@@ -21,7 +21,7 @@ export class CompanyListComponent implements OnInit {
   Math = Math;
 
   searchTerm = '';
-  sortBy: 'name' | 'email' | 'loginEmail' | 'status' | 'createdAt' = 'name';
+  sortBy: 'name' | 'email' | 'status' | 'createdAt' = 'name';
   sortDirection: 'asc' | 'desc' = 'asc';
   currentPage = 1;
   itemsPerPage = 10;
@@ -59,7 +59,7 @@ export class CompanyListComponent implements OnInit {
     let filtered = this.companies.filter(company =>
       company.name.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
       company.email.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
-      company.loginEmail.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
+      (company.contactPerson ?? '').toLowerCase().includes(this.searchTerm.toLowerCase()) ||
       (company.contactPerson && company.contactPerson.toLowerCase().includes(this.searchTerm.toLowerCase()))
     );
 
@@ -118,7 +118,7 @@ export class CompanyListComponent implements OnInit {
     this.currentPage = 1;
   }
 
-  onSort(field: 'name' | 'email' | 'loginEmail' | 'status' | 'createdAt'): void {
+  onSort(field: 'name' | 'email' | 'status' | 'createdAt'): void {
     if (this.sortBy === field) {
       this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
     } else {
