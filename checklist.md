@@ -88,139 +88,141 @@ Status convention:
 
 ## Phase 2 — Platform administration and tenant onboarding
 
-- [ ] Define and confirm the company/tenant data fields.
-- [ ] Implement or complete tenant creation by Super Administrator.
-- [ ] Implement tenant listing and tenant detail views for Super Administrator.
-- [ ] Implement tenant update and lifecycle management.
-- [ ] Implement tenant activation/suspension behavior consistently across authentication and APIs.
-- [ ] Implement provisioning of an individual Company Administrator account for a tenant.
-- [ ] Ensure company administrators cannot create or promote Super Administrators.
-- [ ] Ensure tenant provisioning is transactional and does not leave orphaned records.
-- [ ] Add validation and duplicate handling for company and account identifiers.
-- [ ] Add backend tests for tenant lifecycle and platform-level authorization.
-- [ ] Add frontend loading, error, empty, and success states.
-- [ ] Verify a suspended tenant cannot use company features according to the approved policy.
-- [!] Decide hard delete vs archive for companies (current delete cascades to all users/projects) — Q4.
+- [x] Define and confirm the company/tenant data fields. — Existing fields kept (name, email, contact, phone, address, website, logo, status) + `archived_at` (V2).
+- [x] Implement or complete tenant creation by Super Administrator. — Phase 1 (`CompanyService.create`, provisions first admin); UI smoke-tested.
+- [x] Implement tenant listing and tenant detail views for Super Administrator. — `/admin/dashboard`: Current/Archived tabs, detail view lists company administrators (`GET /api/companies/{id}/admins`). Browser smoke test.
+- [x] Implement tenant update and lifecycle management. — Edit, suspend/activate, archive (`DELETE`), restore (`POST /{id}/restore`); archived companies are read-only (409). `CompanyLifecycleTest` (7).
+- [x] Implement tenant activation/suspension behavior consistently across authentication and APIs. — `AccountStatusPolicy`: anything not ACTIVE blocks login and existing tokens. Tests + smoke (archive → login 403, restore → 200).
+- [x] Implement provisioning of an individual Company Administrator account for a tenant. — On create (Phase 1) and later from the company view (“Add an administrator”).
+- [x] Ensure company administrators cannot create or promote Super Administrators. — Phase 1 (role in payload ignored, P16); `UserAndCompanyAuthorizationTest`.
+- [x] Ensure tenant provisioning is transactional and does not leave orphaned records. — `@Transactional` create; duplicate admin email rolls back the company (Phase 1 test).
+- [x] Add validation and duplicate handling for company and account identifiers. — Bean validation + 409 on duplicate company name/email and user email.
+- [x] Add backend tests for tenant lifecycle and platform-level authorization. — `CompanyLifecycleTest`, `UserAndCompanyAuthorizationTest`.
+- [x] Add frontend loading, error, empty, and success states. — Existing list states kept; toasts now shown (previously console-only).
+- [x] Verify a suspended tenant cannot use company features according to the approved policy. — Login and existing tokens rejected (Phase 1 tests; archive smoke test).
+- [x] Decide hard delete vs archive for companies — **Q4 decided: archive.** Data kept, logins blocked, hidden by default, restorable by Super Admin.
 - [x] Remove `Math.random()` growth %/chart from Super Admin dashboard. — Growth computed from `createdAt` (last 30 days vs earlier); unused random chart helper deleted. Fixed NG0100 seen in `ng test`.
+- [x] Fix: archive and status toggle were each sent twice (list + dashboard both called the API); list loaded only the first 10 companies. — Dashboard now only reloads/notifies; list uses `size=100`.
 
 ## Phase 3 — Individual accounts and collaborator management
 
-- [ ] Confirm collaborator profile fields and privacy/visibility rules.
-- [ ] Implement or complete individual user account creation for a company.
-- [ ] Implement collaborator listing scoped to the administrator's company.
-- [ ] Implement collaborator detail view with appropriate field visibility.
-- [ ] Implement permitted collaborator profile updates.
-- [ ] Implement account activation/deactivation according to the approved policy.
-- [ ] Prevent role escalation through API payload manipulation.
-- [ ] Prevent changing a user's tenant through unauthorized requests.
-- [ ] Implement collaborator self-service profile updates with field-level restrictions.
-- [ ] Add tests for CRUD, role restrictions, and cross-tenant access.
-- [ ] Verify the UI never exposes another tenant's collaborators.
-- [ ] Implement placeholder components `users-list`, `user-form`, `user-profile` (currently "works!" stubs).
+- [!] Confirm collaborator profile fields and privacy/visibility rules. — **Q10 still open** (can collaborators see teammates? which fields may they edit themselves?). Current: collaborators see only themselves.
+- [x] Implement or complete individual user account creation for a company. — `/corp/users/new` → `POST /api/users`; smoke-tested.
+- [x] Implement collaborator listing scoped to the administrator's company. — `/corp/users` → `GET /api/users/company`.
+- [x] Implement collaborator detail view with appropriate field visibility. — `/corp/users/:id`: profile, skill declarations with status, actions.
+- [x] Implement permitted collaborator profile updates. — `/corp/users/:id/edit` (CA).
+- [x] Implement account activation/deactivation according to the approved policy. — `PATCH /api/users/{id}/status`; deactivation blocks login + tokens (Phase 1 tests).
+- [x] Prevent role escalation through API payload manipulation. — Phase 1 (P16).
+- [x] Prevent changing a user's tenant through unauthorized requests. — Company always taken from the principal; `TenantResourceIsolationTest`.
+- [!] Implement collaborator self-service profile updates with field-level restrictions. — Blocked on Q10 (which fields). Collaborators can change only their password today.
+- [x] Add tests for CRUD, role restrictions, and cross-tenant access. — `UserAndCompanyAuthorizationTest` (15), `TenantResourceIsolationTest` (11).
+- [x] Verify the UI never exposes another tenant's collaborators. — UI only calls company-scoped endpoints; cross-tenant ids → 404 (tests).
+- [x] Implement placeholder components `users-list`, `user-form`, `user-profile`. — Rewritten with real data.
 
 ## Phase 4 — Skills and competency management
 
-- [ ] Audit existing skill/competency entities, fields, and relationships.
-- [ ] Confirm the skill catalogue ownership and proficiency model.
-- [ ] Confirm whether collaborators can select only catalogue skills or propose new ones.
-- [ ] Implement collaborator self-declaration of a skill.
-- [ ] Ensure self-declared skills are unverified/pending and cannot be self-certified.
-- [ ] Implement the company administrator's pending-validation queue.
-- [ ] Implement skill approval and rejection according to the approved workflow.
-- [ ] Record validation status and, where approved, reviewer and decision timestamp.
-- [ ] Implement collaborator visibility of skill validation status.
-- [ ] Enforce tenant scope on all skill operations.
-- [ ] Add tests for pending, approved, and rejected states.
-- [ ] Add negative tests for self-certification, unauthorized validation, and cross-tenant access.
-- [ ] Verify dashboards and profile views distinguish certified from unverified skills.
-- [!] Global skill catalogue ownership — Q5. **Interim:** writes restricted to SUPER_ADMIN (probe P14 → 403); skill delete returns 409 when in use.
-- [~] Fix ineffective `UserSkill (user_id, skill_id)` unique constraint — DB `UNIQUE(user_id, skill_id)` in V1. Status workflow still awaits Q6.
+- [x] Audit existing skill/competency entities, fields, and relationships. — `UserSkill` (unused duplicate of `Experience`) dropped in V2; `Experience` is the declaration.
+- [x] Confirm the skill catalogue ownership and proficiency model. — **Q5 decided:** one global catalogue owned by the Super Admin; level BEGINNER–EXPERT + years.
+- [x] Confirm whether collaborators can select only catalogue skills or propose new ones. — Catalogue only.
+- [x] Implement collaborator self-declaration of a skill. — `/me/skills` → `POST /api/experiences`.
+- [x] Ensure self-declared skills are unverified/pending and cannot be self-certified. — Always created/updated as PENDING; self-review → 403 (`SkillValidationTest`).
+- [x] Implement the company administrator's pending-validation queue. — `/corp/skill-reviews` → `GET /api/experiences/pending`.
+- [x] Implement skill approval and rejection according to the approved workflow. — **Q6 decided.** Approve / reject with optional reason; non-pending → 409.
+- [x] Record validation status and, where approved, reviewer and decision timestamp. — `status`, `reviewed_by`, `reviewed_at`, `rejection_reason` (V2).
+- [x] Implement collaborator visibility of skill validation status. — Status badges + rejection reason on `/me/skills`.
+- [x] Enforce tenant scope on all skill operations. — Tests: other tenant's declaration → 404.
+- [x] Add tests for pending, approved, and rejected states. — `SkillValidationTest` (9).
+- [x] Add negative tests for self-certification, unauthorized validation, and cross-tenant access. — Same class.
+- [x] Verify dashboards and profile views distinguish certified from unverified skills. — Dashboards count approved vs pending; badges everywhere. Browser flow: declare → Pending → admin approves → Approved.
+- [x] Global skill catalogue ownership — Q5 decided. Catalogue page `/admin/skills`; delete → 409 when used by a declaration or learning path.
+- [x] Fix ineffective unique constraint — `uk_experiences_user_skill UNIQUE(user_id, skill_id)`; duplicate declaration → 409.
 
 ## Phase 5 — Projects and project staffing
 
-- [ ] Audit existing project and assignment models.
-- [ ] Confirm project fields, lifecycle, visibility, capacity, dates, and allocation rules.
-- [ ] Implement or complete company-scoped project CRUD.
-- [ ] Implement project requirements, including required skills where approved.
-- [ ] Implement the collaborator-facing list of projects available to them.
-- [ ] Implement project detail view with appropriate visibility.
-- [ ] Implement collaborator participation requests.
-- [ ] Ensure a request is distinct from a confirmed project assignment.
-- [ ] Implement administrator review of pending requests.
-- [ ] Implement approval and rejection behavior.
-- [ ] Ensure approval creates or confirms an assignment exactly once.
-- [ ] Implement collaborator view of assigned projects and request statuses.
-- [ ] Enforce tenant scope and role restrictions on all project endpoints.
-- [ ] Add tests for request lifecycle, duplicate requests, assignment consistency, and cross-tenant access.
-- [ ] Verify project staffing UI reflects persisted backend state.
-- [ ] Align `project.service.ts` with the real API (no `{success,data}` envelope; remove calls to non-existent endpoints) and route `project-list`/`project-form` under `/corp`.
+- [x] Audit existing project and assignment models. — No assignment model existed; added `project_requests`, `project_assignments` (V2).
+- [x] Confirm project fields, lifecycle, visibility, capacity, dates, and allocation rules. — **Q7 decided:** OPEN/IN_PROGRESS/CLOSED, optional dates, no capacity limit.
+- [x] Implement or complete company-scoped project CRUD. — `/corp/projects` (+ new/edit/detail); end before start → 400.
+- [x] Implement project requirements, including required skills where approved. — Existing required-skills relation kept and shown.
+- [x] Implement the collaborator-facing list of projects available to them. — `/me/projects`: company's OPEN projects + their own assignments.
+- [x] Implement project detail view with appropriate visibility. — CA detail with team and requests; collaborators get `GET /api/me/projects/{id}` (OPEN or assigned only).
+- [x] Implement collaborator participation requests. — Request with optional message; withdraw while pending.
+- [x] Ensure a request is distinct from a confirmed project assignment. — Separate tables.
+- [x] Implement administrator review of pending requests. — Project page + `GET /api/projects/requests?status=`.
+- [x] Implement approval and rejection behavior. — Approve/decline with optional reason; CLOSED project → 409.
+- [x] Ensure approval creates or confirms an assignment exactly once. — UNIQUE(project_id,user_id); one-pending partial unique index; direct assignment approves a pending request. `ProjectStaffingTest`.
+- [x] Implement collaborator view of assigned projects and request statuses. — `/me/projects`.
+- [x] Enforce tenant scope and role restrictions on all project endpoints. — Tests.
+- [x] Add tests for request lifecycle, duplicate requests, assignment consistency, and cross-tenant access. — `ProjectStaffingTest` (11).
+- [x] Verify project staffing UI reflects persisted backend state. — Browser flow: request → Withdraw visible → admin approves → “Team (1)”.
+- [x] Align `project.service.ts` with the real API and route under `/corp`. — Rewritten.
 - [x] Make project endpoints work for individual `User(COMPANY_ADMIN)` principals (P13). — Probe P13 → 200; isolation tests.
 
 ## Phase 6 — Learning paths and development tracking
 
-- [ ] Audit existing learning-path, learning-content, assignment, and progress models.
-- [ ] Confirm learning-path structure and completion/progress rules with the product owner if not already present.
-- [ ] Implement or complete company-scoped learning-path CRUD.
-- [ ] Implement learning-path assignment to collaborators.
-- [ ] Implement collaborator view of assigned learning paths.
-- [ ] Implement progress updates according to the approved model.
-- [ ] Implement company administrator progress overview.
-- [ ] Enforce tenant scope and role restrictions.
-- [ ] Add tests for assignment, access, progress, and completion calculations.
-- [ ] Verify empty states and incomplete paths are represented accurately.
+- [x] Audit existing learning-path models. — None existed; V2 adds paths, ordered steps, assignments, step completions.
+- [x] Confirm learning-path structure and completion/progress rules. — **Q8 decided:** ordered steps; progress = done/total; completion does not change skill status.
+- [x] Implement or complete company-scoped learning-path CRUD. — `/corp/learning` (+ new/edit/detail); step edits reconcile by id.
+- [x] Implement learning-path assignment to collaborators. — Bulk assign with optional due date; only active collaborators of the company.
+- [x] Implement collaborator view of assigned learning paths. — `/me/learning`.
+- [x] Implement progress updates according to the approved model. — Tick/untick steps; `completed_at` set/cleared automatically. Browser flow: 1/3 · 33%.
+- [x] Implement company administrator progress overview. — Learning path detail: per-person progress, due/overdue, completion.
+- [x] Enforce tenant scope and role restrictions. — `LearningPathTest`.
+- [x] Add tests for assignment, access, progress, and completion calculations. — `LearningPathTest` (8).
+- [x] Verify empty states and incomplete paths are represented accurately. — Empty states on every list; 0-step paths rejected (400).
 
 ## Phase 7 — Role-specific dashboards and navigation
 
-- [ ] Audit current dashboard routes, components, APIs, and metrics.
-- [ ] Define dashboard content from real available data for each role.
-- [ ] Complete Super Administrator platform dashboard.
-- [ ] Complete Company Administrator company dashboard.
-- [ ] Complete Collaborator personal dashboard.
-- [ ] Ensure each role sees only authorized navigation items.
-- [ ] Ensure backend authorization remains effective even if routes or UI controls are bypassed.
-- [ ] Remove or clearly label placeholder metrics and mock data.
-- [ ] Add loading, error, empty, and responsive states.
-- [ ] Add tests for dashboard data scoping and role-based navigation.
-- [ ] Give collaborators their own dashboard (`/dashboard` currently renders the Super Admin component).
-- [~] Remove double `bootstrapApplication` in `app.config.ts`; centralise API base URL. — Double bootstrap fixed (client `236667b`); API base URL centralisation pending.
+- [x] Audit current dashboard routes, components, APIs, and metrics.
+- [x] Define dashboard content from real available data for each role. — `GET /api/dashboard/platform|company|me`.
+- [x] Complete Super Administrator platform dashboard. — Company management page with real counts.
+- [x] Complete Company Administrator company dashboard. — Collaborators, pending reviews/requests, projects by status, top approved skills, learning completion.
+- [x] Complete Collaborator personal dashboard. — `/me/dashboard`.
+- [x] Ensure each role sees only authorized navigation items. — `AppShell` nav per role; routes guarded by role.
+- [x] Ensure backend authorization remains effective even if routes or UI controls are bypassed. — URL gates + `@PreAuthorize` + service checks; `DashboardTest` (3) + all role tests.
+- [x] Remove or clearly label placeholder metrics and mock data. — No mock data remains in the new pages.
+- [x] Add loading, error, empty, and responsive states. — `app-state` wrapper; mobile menu in the shell.
+- [x] Add tests for dashboard data scoping and role-based navigation. — `DashboardTest`; browser smoke test of every route per role.
+- [x] Give collaborators their own dashboard. — `/dashboard` now redirects by role (`roleHomeGuard`).
+- [x] Remove double `bootstrapApplication`; centralise API base URL. — `core/api.config.ts`.
 
 ## Phase 8 — Cross-cutting quality, security, and UX
 
-- [ ] Review all API endpoints for authentication and authorization.
-- [ ] Review all tenant-scoped queries for cross-tenant leakage.
-- [ ] Review IDOR, mass assignment, privilege escalation, and insecure file/data access risks.
-- [ ] Review validation, transaction boundaries, concurrency, and database constraints.
-- [ ] Review logging to ensure secrets and sensitive data are not exposed.
-- [ ] Review frontend forms for validation and useful error feedback.
-- [ ] Review accessibility, keyboard navigation, labels, and responsive behavior.
-- [ ] Review consistency of loading, empty, success, and error states.
-- [ ] Remove obsolete code only when its replacement is verified.
-- [ ] Check dependencies for known vulnerabilities using available project tooling.
-- [~] Verify configuration and secrets are externalized and no credentials are committed. — Done in BE repo (env vars; jar refuses to start without `JWT_SECRET`). Rotation pending (owner).
+- [x] Review all API endpoints for authentication and authorization. — Every new endpoint has a URL gate + method/service check; tests per role.
+- [x] Review all tenant-scoped queries for cross-tenant leakage. — All new queries take the principal's company id; cross-tenant ids → 404 (tests in every new class).
+- [x] Review IDOR, mass assignment, privilege escalation, and insecure file/data access risks. — Request DTOs only; ids resolved within tenant.
+- [x] Review validation, transaction boundaries, concurrency, and database constraints. — Bean validation; `@Transactional` services; uniqueness enforced in the DB (partial unique index for pending requests).
+- [x] Review logging to ensure secrets and sensitive data are not exposed. — No new logging of payloads; frontend `console.log` of company data removed.
+- [x] Review frontend forms for validation and useful error feedback. — Reactive forms with field errors; API messages surfaced via `errorMessage()`.
+- [~] Review accessibility, keyboard navigation, labels, and responsive behavior. — New pages: labelled inputs, `role=progressbar`, focus rings, mobile nav. Legacy landing/login pages not reviewed.
+- [x] Review consistency of loading, empty, success, and error states. — Shared `app-state`, toasts.
+- [x] Remove obsolete code only when its replacement is verified. — `UserSkill` removed after `Experience` workflow passed tests.
+- [!] Check dependencies for known vulnerabilities. — `npm audit --omit=dev` (2026-12-14): 11 advisories (1 critical `tar`, 10 high incl. `@angular/common` / `@angular/compiler` < 20.3.x patch, `postcss`, `nanoid`). Fixing means dependency upgrades → **needs approval**. No backend scanner configured.
+- [~] Verify configuration and secrets are externalized and no credentials are committed. — Done in code (env vars; jar refuses to start without `JWT_SECRET`). Rotation pending (owner).
 - [~] Harden file upload: sanitize filename, block/neutralize SVG, scope downloads. — UUID names, png/jpg/gif/webp only, path normalisation, `nosniff`, writes SA-only. Download scoping pending.
-- [!] Align springdoc version with Spring Boot 3.5 (minor dependency bump — needs approval).
-- [ ] Remove or implement frontend calls to `/api/auth/forgot-password` and `/reset-password` (Q3).
+- [!] Align springdoc version with Spring Boot 3.5 (minor dependency bump — needs approval). `/v3/api-docs` still 500.
+- [!] Remove or implement frontend calls to `/api/auth/forgot-password` and `/reset-password` — Q3 open (needs an email provider decision).
 - [!] Decide fate of unused `CRProfile` entity — Q9.
+- [!] OAuth tokens passed in the redirect URL (S14) and no login rate limiting (S18) — not changed; need a decision on approach.
 
 ## Phase 9 — Regression, integration, and release readiness
 
-- [ ] Run all backend unit tests.
-- [ ] Run all backend integration/security tests.
-- [ ] Run all frontend unit tests.
-- [ ] Run frontend production build.
-- [ ] Run backend production/package build.
-- [ ] Run end-to-end tests if the repository has an established framework.
-- [ ] Test Super Administrator workflows.
-- [ ] Test Company Administrator workflows.
-- [ ] Test Collaborator workflows.
-- [ ] Test cross-tenant access denial using at least two separate test companies.
-- [ ] Test suspended tenant behavior.
-- [ ] Test invalid, expired, and unauthorized authentication scenarios.
-- [ ] Verify database migrations from a clean database and from the supported existing schema.
+- [x] Run all backend unit tests. — `mvn -B -o test` **77/77 PASS**.
+- [x] Run all backend integration/security tests. — Included above (MockMvc on a two-tenant fixture, local PG16).
+- [x] Run all frontend unit tests. — `ng test` headless **54/54 PASS**.
+- [x] Run frontend production build. — `ng build` PASS (initial-bundle and landing CSS budget warnings, pre-existing).
+- [x] Run backend production/package build. — `mvn package -DskipTests` PASS.
+- [~] Run end-to-end tests if the repository has an established framework. — None established; ad-hoc Playwright smoke + flow scripts run (not committed).
+- [x] Test Super Administrator workflows. — Browser: list, archive, Archived tab, restore, admins view.
+- [x] Test Company Administrator workflows. — Browser: every `/corp` page; approve skill; approve join request.
+- [x] Test Collaborator workflows. — Browser: declare skill, request to join, tick learning step.
+- [x] Test cross-tenant access denial using at least two separate test companies. — Integration tests.
+- [x] Test suspended tenant behavior. — Tests + archived login 403 in browser run.
+- [x] Test invalid, expired, and unauthorized authentication scenarios. — `AuthenticationSecurityTest` (12).
+- [~] Verify database migrations from a clean database and from the supported existing schema. — Clean DB: V1+V2 applied (smoke run). Existing V1 dev DB upgrade not exercised separately.
 - [ ] Verify documented local setup from a clean environment where feasible.
-- [ ] Update API and developer documentation.
-- [ ] Update this checklist with evidence for completed items.
-- [ ] Produce a final delivery report: completed, incomplete, blocked, tests run, known risks, and next steps.
+- [x] Update API and developer documentation. — Backend `README.md` endpoint/role table.
+- [x] Update this checklist with evidence for completed items.
+- [~] Produce a final delivery report. — Summary in the 2026-12-14 (b) execution-log row; open questions listed below.
 
 ---
 
@@ -230,6 +232,7 @@ Status convention:
 |---|---|---|---|
 | 2026-11-30 | Phase 0 / audit | Read all BE/FE source; `mvn -B test` (no DB: FAIL; with local PG16: PASS 1/1); `npm ci` PASS; `ng build` PASS (2 budget warnings); `ng test` compile FAIL (3 stale specs); scratch-copy run 45 specs/37 executed/7 failed/disconnect; runtime probes P1–P16 on local instance. Report: `AUDIT_REPORT.md`. No source changes. | Audit complete — awaiting approval |
 | 2026-12-14 | Phase 0.4 + Phase 1 | BE: git baseline `b4a2b91`; Phase 1 commit `a880bcb` (individual accounts, Flyway V1, DTOs, JSON errors, token types, tenant scoping, env-var secrets, dev-only seeder, BE `README.md`). `mvn -B clean test` **39/39 PASS** (local PG16). Probes replayed: P2/P3/P10/P11/P12 → 401; P5/P14 → 403; P9 → 404; P4 no password; P7 own-only; P13 → 200; P16 role ignored. Swagger `/v3/api-docs` still 500 (springdoc 2.5.0 vs Boot 3.5 — needs approval). FE commit `236667b`: company form provisions admin; sign-up removed; interceptor refresh-once; double bootstrap fixed; random dashboard metric removed. `ng build` PASS (same 2 budget warnings as baseline); `ng test` **47/47 PASS** headless. **Interim decisions (Q2/Q4/Q5/Q10 unanswered, all reversible):** no public registration; OAuth = existing accounts only; suspension/deactivation blocks login and existing tokens immediately; company delete still hard-delete cascade; skill catalogue writes SA-only; Super Admin has no experience access; collaborators see only their own experiences. | Phase 1 done except `[!]`/`[~]` items |
+| 2026-12-14 (b) | Phases 2–8 | Decisions Q4 archive, Q5 global catalogue, Q6 approval workflow, Q7 simple staffing, Q8 ordered-step learning. BE: Flyway V2; archive/restore; skill declarations with review; project requests/assignments; learning paths; dashboards; seeder extended. `mvn -B -o test` **77/77 PASS**. FE: app shell + role navigation, real-data pages for all three roles, shared UI kit; fixed double API calls, 10-company list cap, console-only notifications, `/dashboard` showing Super Admin UI to everyone. `ng build` PASS; `ng test` **54/54 PASS**. Clean-DB run (V1+V2) + Playwright: every route for 3 roles with no console/HTTP errors; declare→approve, request→approve, step tick, archive→403→restore→200. **Open:** Q3 password reset, Q9 `CRProfile`, Q10 collaborator visibility/self-service, Q11 audit/notifications, springdoc bump, npm advisories, S14/S18, secret rotation. | Phases 2–7 done; Phase 8/9 partial (see `[!]`/`[~]`) |
 
 ## Rules for maintaining this checklist
 
