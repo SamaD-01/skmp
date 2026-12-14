@@ -1,0 +1,230 @@
+<app-auth-layout subtitle="Create your SkillMapr account">
+    <form [formGroup]="signupForm" (ngSubmit)="onSubmit()" class="space-y-4">
+        <!-- Progress Steps -->
+        <div class="mb-6">
+            <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center space-x-2">
+                    <div [class]="getStepClass(1)">1</div>
+                    <span class="text-sm text-gray-400">Basic Info</span>
+                </div>
+                <div class="flex-1 mx-4 h-px bg-gray-600"></div>
+                <div class="flex items-center space-x-2">
+                    <div [class]="getStepClass(2)">2</div>
+                    <span class="text-sm text-gray-400">Account</span>
+                </div>
+                <div class="flex-1 mx-4 h-px bg-gray-600"></div>
+                <div class="flex items-center space-x-2">
+                    <div [class]="getStepClass(3)">3</div>
+                    <span class="text-sm text-gray-400">Complete</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 1: Basic Information -->
+        <div *ngIf="currentStep === 1" class="space-y-4">
+            <h3 class="text-lg font-medium text-white mb-4">Personal Information</h3>
+
+            <div class="grid grid-cols-2 gap-4">
+                <!-- First Name -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">First Name</label>
+                    <input type="text" formControlName="firstName" placeholder="John"
+                        class="w-full px-4 py-3 bg-gray-800/50 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all duration-200"
+                        [class.border-red-500]="isFieldInvalid('firstName')">
+                    <p *ngIf="isFieldInvalid('firstName')" class="mt-1 text-sm text-red-400">
+                        First name is required
+                    </p>
+                </div>
+
+                <!-- Last Name -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Last Name</label>
+                    <input type="text" formControlName="lastName" placeholder="Doe"
+                        class="w-full px-4 py-3 bg-gray-800/50 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all duration-200"
+                        [class.border-red-500]="isFieldInvalid('lastName')">
+                    <p *ngIf="isFieldInvalid('lastName')" class="mt-1 text-sm text-red-400">
+                        Last name is required
+                    </p>
+                </div>
+            </div>
+
+            <!-- Email -->
+            <div>
+                <label class="block text-sm font-medium text-gray-300 mb-2">Email Address</label>
+                <div class="relative">
+                    <input type="email" formControlName="email" placeholder="john@example.com"
+                        class="w-full px-4 py-3 bg-gray-800/50 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all duration-200"
+                        [class.border-red-500]="isFieldInvalid('email')">
+                    <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                        <i class="fas fa-envelope text-gray-400"></i>
+                    </div>
+                </div>
+                <p *ngIf="isFieldInvalid('email')" class="mt-1 text-sm text-red-400">
+                    {{ getFieldError('email') }}
+                </p>
+            </div>
+
+            <!-- Phone (Optional) -->
+            <div>
+                <label class="block text-sm font-medium text-gray-300 mb-2">
+                    Phone Number <span class="text-gray-500">(Optional)</span>
+                </label>
+                <input type="tel" formControlName="phone" placeholder="+1 (555) 123-4567"
+                    class="w-full px-4 py-3 bg-gray-800/50 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all duration-200">
+            </div>
+
+            <!-- Next Button -->
+            <button type="button" (click)="nextStep()" [disabled]="!isStep1Valid()"
+                class="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white py-3 px-4 rounded-xl font-medium hover:from-purple-600 hover:to-pink-600 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 focus:ring-offset-gray-900 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
+                Continue
+            </button>
+        </div>
+
+        <!-- Step 2: Account Security -->
+        <div *ngIf="currentStep === 2" class="space-y-4">
+            <h3 class="text-lg font-medium text-white mb-4">Account Security</h3>
+
+            <!-- Password -->
+            <div>
+                <label class="block text-sm font-medium text-gray-300 mb-2">Password</label>
+                <div class="relative">
+                    <input [type]="showPassword ? 'text' : 'password'" formControlName="password"
+                        placeholder="Create a strong password"
+                        class="w-full px-4 py-3 bg-gray-800/50 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all duration-200"
+                        [class.border-red-500]="isFieldInvalid('password')">
+                    <button type="button" (click)="togglePassword()"
+                        class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-300">
+                        <i [class]="showPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
+                    </button>
+                </div>
+                <p *ngIf="isFieldInvalid('password')" class="mt-1 text-sm text-red-400">
+                    {{ getFieldError('password') }}
+                </p>
+
+                <!-- Password Strength -->
+                <div class="mt-2">
+                    <div class="flex space-x-1">
+                        <div *ngFor="let strength of passwordStrength" [class]="strength.class"
+                            class="h-1 rounded-full flex-1 transition-all duration-300"></div>
+                    </div>
+                    <p class="text-xs text-gray-400 mt-1">{{ passwordStrengthText }}</p>
+                </div>
+            </div>
+
+            <!-- Confirm Password -->
+            <div>
+                <label class="block text-sm font-medium text-gray-300 mb-2">Confirm Password</label>
+                <div class="relative">
+                    <input [type]="showConfirmPassword ? 'text' : 'password'" formControlName="confirmPassword"
+                        placeholder="Confirm your password"
+                        class="w-full px-4 py-3 bg-gray-800/50 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all duration-200"
+                        [class.border-red-500]="isFieldInvalid('confirmPassword')">
+                    <button type="button" (click)="toggleConfirmPassword()"
+                        class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-300">
+                        <i [class]="showConfirmPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
+                    </button>
+                </div>
+                <p *ngIf="isFieldInvalid('confirmPassword')" class="mt-1 text-sm text-red-400">
+                    {{ getFieldError('confirmPassword') }}
+                </p>
+            </div>
+
+            <!-- Navigation Buttons -->
+            <div class="flex space-x-4">
+                <button type="button" (click)="prevStep()"
+                    class="flex-1 bg-gray-700 text-white py-3 px-4 rounded-xl font-medium hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-500 transition-all duration-200">
+                    Back
+                </button>
+                <button type="button" (click)="nextStep()" [disabled]="!isStep2Valid()"
+                    class="flex-1 bg-gradient-to-r from-purple-500 to-pink-500 text-white py-3 px-4 rounded-xl font-medium hover:from-purple-600 hover:to-pink-600 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 focus:ring-offset-gray-900 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
+                    Continue
+                </button>
+            </div>
+        </div>
+
+        <!-- Step 3: Terms and Complete -->
+        <div *ngIf="currentStep === 3" class="space-y-4">
+            <h3 class="text-lg font-medium text-white mb-4">Almost There!</h3>
+
+            <!-- Terms and Conditions -->
+            <div class="bg-gray-800/30 rounded-xl p-4 border border-gray-700">
+                <label class="flex items-start space-x-3 cursor-pointer">
+                    <input type="checkbox" formControlName="acceptTerms" class="sr-only">
+                    <div class="relative flex-shrink-0 mt-1">
+                        <div
+                            class="w-5 h-5 bg-gray-700 border border-gray-600 rounded flex items-center justify-center">
+                            <i class="fas fa-check text-purple-500 text-xs"
+                                [class.opacity-0]="!signupForm.get('acceptTerms')?.value"></i>
+                        </div>
+                    </div>
+                    <div class="text-sm text-gray-300">
+                        I agree to the
+                        <a href="#" class="text-purple-400 hover:text-purple-300">Terms of Service</a>
+                        and
+                        <a href="#" class="text-purple-400 hover:text-purple-300">Privacy Policy</a>
+                    </div>
+                </label>
+                <p *ngIf="isFieldInvalid('acceptTerms')" class="mt-2 text-sm text-red-400">
+                    You must accept the terms to continue
+                </p>
+            </div>
+
+            <!-- Marketing Emails -->
+            <div class="bg-gray-800/30 rounded-xl p-4 border border-gray-700">
+                <label class="flex items-start space-x-3 cursor-pointer">
+                    <input type="checkbox" formControlName="marketingEmails" class="sr-only">
+                    <div class="relative flex-shrink-0 mt-1">
+                        <div
+                            class="w-5 h-5 bg-gray-700 border border-gray-600 rounded flex items-center justify-center">
+                            <i class="fas fa-check text-purple-500 text-xs"
+                                [class.opacity-0]="!signupForm.get('marketingEmails')?.value"></i>
+                        </div>
+                    </div>
+                    <div class="text-sm text-gray-300">
+                        I'd like to receive product updates and marketing emails
+                    </div>
+                </label>
+            </div>
+
+            <!-- Error Message -->
+            <div *ngIf="errorMessage" class="p-3 bg-red-900/20 border border-red-500/50 rounded-lg">
+                <p class="text-red-400 text-sm flex items-center">
+                    <i class="fas fa-exclamation-triangle mr-2"></i>
+                    {{ errorMessage }}
+                </p>
+            </div>
+
+            <!-- Navigation Buttons -->
+            <div class="flex space-x-4">
+                <button type="button" (click)="prevStep()"
+                    class="flex-1 bg-gray-700 text-white py-3 px-4 rounded-xl font-medium hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-500 transition-all duration-200">
+                    Back
+                </button>
+                <button type="submit" [disabled]="signupForm.invalid || loading"
+                    class="flex-1 bg-gradient-to-r from-purple-500 to-pink-500 text-white py-3 px-4 rounded-xl font-medium hover:from-purple-600 hover:to-pink-600 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 focus:ring-offset-gray-900 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
+                    <span *ngIf="!loading">Create Account</span>
+                    <span *ngIf="loading" class="flex items-center justify-center">
+                        <i class="fas fa-spinner fa-spin mr-2"></i>
+                        Creating Account...
+                    </span>
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <!-- OAuth Buttons -->
+    <div *ngIf="currentStep === 1" class="mt-6">
+        <app-oauth-buttons [loading]="loading" (googleLogin)="onGoogleLogin()" (githubLogin)="onGithubLogin()">
+        </app-oauth-buttons>
+    </div>
+
+    <!-- Sign In Link -->
+    <div class="mt-6 text-center">
+        <p class="text-gray-400">
+            Already have an account?
+            <a routerLink="/auth/login" class="text-purple-400 hover:text-purple-300 font-medium">
+                Sign in
+            </a>
+        </p>
+    </div>
+</app-auth-layout>

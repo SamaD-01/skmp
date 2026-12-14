@@ -1,0 +1,129 @@
+<app-auth-layout [subtitle]="getSubtitle()">
+    <!-- Role Selector -->
+    <div class="mb-6">
+        <div class="flex space-x-1 bg-gray-800/50 p-1 rounded-lg">
+            <button *ngFor="let role of roles" (click)="setActiveRole(role.value)"
+                [class]="getRoleButtonClass(role.value)" type="button">
+                <i [class]="role.icon"></i>
+                {{ role.label }}
+            </button>
+        </div>
+    </div>
+
+    <!-- Login Form -->
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="space-y-4">
+        <!-- Email/Domain Field -->
+        <div>
+            <label class="block text-sm font-medium text-gray-300 mb-2">
+                {{ getInputLabel() }}
+            </label>
+            <div class="relative">
+                <input [type]="getInputType()" [formControlName]="getInputControl()"
+                    [placeholder]="getInputPlaceholder()"
+                    class="w-full px-4 py-3 bg-gray-800/50 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all duration-200"
+                    [class.border-red-500]="isFieldInvalid(getInputControl())">
+                <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                    <i [class]="getInputIcon()" class="text-gray-400"></i>
+                </div>
+            </div>
+            <p *ngIf="isFieldInvalid(getInputControl())" class="mt-1 text-sm text-red-400">
+                {{ getFieldError(getInputControl()) }}
+            </p>
+        </div>
+
+        <!-- Password Field -->
+        <div>
+            <label class="block text-sm font-medium text-gray-300 mb-2">Password</label>
+            <div class="relative">
+                <input [type]="showPassword ? 'text' : 'password'" formControlName="password"
+                    placeholder="Enter your password"
+                    class="w-full px-4 py-3 bg-gray-800/50 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all duration-200"
+                    [class.border-red-500]="isFieldInvalid('password')">
+                <button type="button" (click)="togglePassword()"
+                    class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-300">
+                    <i [class]="showPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
+                </button>
+            </div>
+            <p *ngIf="isFieldInvalid('password')" class="mt-1 text-sm text-red-400">
+                {{ getFieldError('password') }}
+            </p>
+        </div>
+
+        <!-- Remember Me & Forgot Password -->
+        <div class="flex items-center justify-between" *ngIf="activeRole === 'user'">
+            <label class="flex items-center">
+                <input type="checkbox" formControlName="rememberMe" class="sr-only">
+                <div class="relative">
+                    <div class="w-5 h-5 bg-gray-700 border border-gray-600 rounded flex items-center justify-center">
+                        <i class="fas fa-check text-purple-500 text-xs"
+                            [class.opacity-0]="!loginForm.get('rememberMe')?.value"></i>
+                    </div>
+                </div>
+                <span class="ml-2 text-sm text-gray-300">Remember me</span>
+            </label>
+            <a (click)="openForgotPassword()" class="text-sm text-purple-400 hover:text-purple-300 cursor-pointer">
+                Forgot password?
+            </a>
+        </div>
+
+        <!-- Error Message -->
+        <div *ngIf="errorMessage" class="p-3 bg-red-900/20 border border-red-500/50 rounded-lg">
+            <p class="text-red-400 text-sm flex items-center">
+                <i class="fas fa-exclamation-triangle mr-2"></i>
+                {{ errorMessage }}
+            </p>
+        </div>
+
+        <!-- Submit Button -->
+        <button type="submit" [disabled]="loginForm.invalid || loading"
+            class="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white py-3 px-4 rounded-xl font-medium hover:from-purple-600 hover:to-pink-600 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 focus:ring-offset-gray-900 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]">
+            <span *ngIf="!loading">{{ getSubmitButtonText() }}</span>
+            <span *ngIf="loading" class="flex items-center justify-center">
+                <i class="fas fa-spinner fa-spin mr-2"></i>
+                Signing in...
+            </span>
+        </button>
+    </form>
+
+    <!-- OAuth Buttons (User Only) -->
+    <div *ngIf="activeRole === 'user'" class="mt-6">
+        <app-oauth-buttons [loading]="loading" (googleLogin)="onGoogleLogin()" (githubLogin)="onGithubLogin()">
+        </app-oauth-buttons>
+    </div>
+
+    <!-- Sign Up Link (User Only) -->
+    <div *ngIf="activeRole === 'user'" class="mt-6 text-center">
+        <p class="text-gray-400">
+            Don't have an account?
+            <a routerLink="/register" class="text-purple-400 hover:text-purple-300 font-medium">
+                Sign up
+            </a>
+        </p>
+    </div>
+</app-auth-layout>
+
+<!-- Forgot Password Modal -->
+<div *ngIf="showForgotModal"
+    class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="bg-gray-800 rounded-2xl p-6 w-full max-w-md transform transition-all duration-300 scale-100">
+        <h3 class="text-xl font-bold text-white mb-4">Reset Password</h3>
+        <form [formGroup]="forgotForm" (ngSubmit)="onForgotSubmit()">
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-300 mb-2">Email Address</label>
+                <input type="email" formControlName="email" placeholder="Enter your email address"
+                    class="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:border-purple-500">
+            </div>
+            <div class="flex space-x-3">
+                <button type="button" (click)="closeForgotModal()"
+                    class="flex-1 px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600">
+                    Cancel
+                </button>
+                <button type="submit" [disabled]="forgotForm.invalid || forgotLoading"
+                    class="flex-1 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50">
+                    <span *ngIf="!forgotLoading">Send Reset Link</span>
+                    <span *ngIf="forgotLoading">Sending...</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
